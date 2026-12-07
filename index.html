@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robotix Lab A1</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.55 system-ui,"Segoe UI",sans-serif;background:#0b111a;color:#e5e7eb;display:grid;grid-template-columns:230px minmax(0,1fr) 540px;grid-template-rows:100vh;overflow:hidden}
+#side{background:#0f1724;border-right:1px solid #1c2940;overflow-y:auto;padding:12px 10px}
+#side h1{font-size:17px;margin:2px 4px}
+#side .sub{font-size:11px;opacity:.6;margin:0 4px 6px}
+#side h4{font-size:10px;letter-spacing:.14em;opacity:.5;margin:14px 4px 6px}
+#side button{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;border:1px solid #223049;background:#131d2e;color:#e5e7eb;border-radius:9px;cursor:pointer;font:inherit}
+#side button:hover{background:#1a2740}
+#side button.on{background:#2563eb;border-color:#3b82f6}
+#side small{display:block;opacity:.65;font-size:11px}
+#mid{position:relative;min-width:0;min-height:0}
+#view{position:absolute;inset:0}#view canvas{display:block}
+#readout{position:absolute;left:12px;top:12px;background:#050a12cc;border:1px solid #ffffff1a;padding:9px 12px;border-radius:10px;font:13px/1.5 ui-monospace,Consolas,monospace;pointer-events:none;backdrop-filter:blur(4px)}
+#graph{position:absolute;right:12px;top:12px;background:#050a12cc;border:1px solid #ffffff1a;border-radius:10px;display:none}
+#ctl{position:absolute;left:12px;right:12px;bottom:12px;background:#050a12d9;border:1px solid #ffffff1a;padding:9px 12px;border-radius:12px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;backdrop-filter:blur(4px)}
+#ctl label{font-size:12px;display:flex;gap:8px;align-items:center}
+#ctl input{width:150px}
+.btn{background:#2563eb;color:#fff;border:0;border-radius:7px;padding:7px 12px;cursor:pointer;font:inherit}
+.btn:hover{background:#1d4ed8}
+#panel{display:flex;flex-direction:column;min-width:0;min-height:0;background:#0f1724;border-left:1px solid #1c2940}
+#tabs{display:flex;flex:none}
+#tabs button{flex:1;padding:11px 4px;background:#0b111a;color:#9ca3af;border:0;border-bottom:2px solid transparent;cursor:pointer;font:inherit}
+#tabs button.on{color:#fff;border-color:#3b82f6;background:#0f1724}
+.pane{display:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:16px}
+.pane.on{display:block}
+.pane h2{margin:0 0 6px;font-size:20px}
+.pane h3{margin:18px 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#93c5fd}
+.pane li{margin-bottom:5px}
+.badge{display:inline-block;font-size:11px;background:#1e3a8a;color:#bfdbfe;border-radius:20px;padding:1px 9px;margin-bottom:8px}
+.code{background:#050a12;border:1px solid #1e2a3d;border-radius:10px;padding:12px 14px;font:13px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;margin:8px 0;color:#d6deeb}
+.c-cm{color:#6b7f99}.c-kw{color:#c792ea}.c-nu{color:#f78c6c}.c-st{color:#c3e88d}
+.how{margin:10px 0;padding:10px 12px;border-left:3px solid #3b82f6;background:#0a111d;border-radius:0 10px 10px 0}
+.how .code{margin:0 0 8px;padding:7px 10px;font-size:12.5px}
+.how p{margin:0}
+select,input[type=file],input[type=text]{background:#0b111a;color:#e5e7eb;border:1px solid #243247;border-radius:7px;padding:7px;max-width:100%;font:inherit}
+#log,#mon{background:#050a12;border-radius:8px;padding:8px;height:130px;overflow:auto;font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.warn{background:#3b2a05;border:1px solid #a16207;padding:9px 11px;border-radius:9px;font-size:12.5px;margin:8px 0}
+@media(max-width:900px){body{grid-template-columns:1fr;grid-template-rows:auto 60vh auto;height:auto;overflow:auto}
+#side{display:flex;gap:6px;overflow-x:auto}#side button{min-width:160px}#side h1,#side h4,#side .sub{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+
+</head>
+<body>
+<div id="side"><h1>🤖 Robotix Lab A1</h1><div class="sub">3D robotics &amp; circuits for beginners</div></div>
+<div id="mid">
+  <div id="view"></div>
+  <div id="readout"></div>
+  <canvas id="graph" width="340" height="130"></canvas>
+  <div id="ctl"></div>
+</div>
+<div id="panel">
+  <div id="tabs"></div>
+  <div class="pane" id="p-guide"></div>
+  <div class="pane" id="p-wiring"></div>
+  <div class="pane" id="p-code"></div>
+  <div class="pane" id="p-upload">
+    <h2>Connect &amp; upload</h2>
+    <div class="warn">Browsers can't compile Arduino C++. Compile once in the Arduino IDE (<b>Sketch → Export Compiled Binary</b>), then upload the <b>.hex</b> file here. Works for AVR boards (Uno, Nano, Mega, Leonardo) through Web Serial.</div>
+    <h3>1. Board</h3>
+    <select id="board">
+      <option value="uno">Arduino Uno</option>
+      <option value="nano">Arduino Nano (new bootloader)</option>
+      <option value="duemilanove328">Nano (old bootloader / most clones)</option>
+      <option value="mega">Arduino Mega 2560</option>
+      <option value="leonardo">Arduino Leonardo</option>
+    </select>
+    <p><button class="btn" id="connect">Connect (pick COM port)</button> <button class="btn" id="disc" style="background:#475569">Disconnect</button></p>
+    <div id="detect" style="font-size:12px;opacity:.85">Not connected. Browsers hide COM names; the popup lists your ports and the board is guessed from the USB ID.</div>
+    <h3>2. Upload compiled .hex</h3>
+    <input type="file" id="hex" accept=".hex"> <button class="btn" id="flash">Upload to board</button>
+    <div id="log" style="margin-top:8px"></div>
+    <h3>3. Serial monitor</h3>
+    <select id="baud"><option>9600</option><option>115200</option><option>57600</option><option>19200</option></select>
+    <div id="mon" style="margin-top:6px"></div>
+    <p><input type="text" id="tx" placeholder="send text…" style="width:70%"> <button class="btn" id="send">Send</button></p>
+  </div>
+  <div class="pane" id="p-basics"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {Buffer} from 'https://esm.sh/buffer@6.0.3';
+window.Buffer=Buffer;window.global=window;
+window.process=window.process||{env:{},browser:true,nextTick:f=>setTimeout(f,0)};
+
+const $=s=>document.querySelector(s),PI=Math.PI,rad=d=>d*PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const cR='#ef4444',cK='#9ca3af',cY='#eab308',cG='#22c55e',cB='#3b82f6',cO='#f97316';
+
+/* ================= renderer ================= */
+const view=$('#view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+view.append(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(45,1,.1,200);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=PI*.495;
+const envTex=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}).observe(view);
+const clock=new THREE.Clock();
+let scene,key,hemi,cur=null,vals={},inputs={},curS=null;
+
+/* ================= materials & helpers ================= */
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.05,envMapIntensity:.8,...o});
+const MP=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:.25,metalness:0,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:.8,...o});
+const EM=(c,i=1.5)=>M(c,{emissive:c,emissiveIntensity:i,roughness:.4});
+const MT={
+ alu:M(0xcfd5de,{metalness:1,roughness:.3}),steel:M(0x8d96a3,{metalness:1,roughness:.38}),brass:M(0xc9a24b,{metalness:1,roughness:.3}),
+ black:MP(0x14161a,{roughness:.45,clearcoat:.4}),pcb:MP(0x0b6b6f,{roughness:.4,clearcoat:.6}),blue:MP(0x1d4ed8),yellow:MP(0xf5c518,{roughness:.35}),
+ white:MP(0xf3f4f6),glass:MP(0x9ec5ff,{roughness:.05,metalness:.2,transparent:true,opacity:.4})
+};
+const add=(g,m,p=[0,0,0],par=null,rot=null)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(rot)o.rotation.set(...rot);o.castShadow=o.receiveShadow=true;(par||scene).add(o);return o};
+const RB=(w,h,d,m,p,par,r=.06,rot)=>add(new RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2-.001,h/2-.001,d/2-.001)),m,p,par,rot);
+const CY=(r,h,m,p,par,rot,seg=36)=>add(new THREE.CylinderGeometry(r,r,h,seg),m,p,par,rot);
+const SP=(r,m,p,par)=>add(new THREE.SphereGeometry(r,32,20),m,p,par);
+const TR=(R,t,m,p,par,rot)=>add(new THREE.TorusGeometry(R,t,16,56),m,p,par,rot);
+const rod=(a,b,r,m,par)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());o.castShadow=true;(par||scene).add(o);return o};
+const wire=(pts,col,par,r=.045)=>{const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),false,'centripetal');return add(new THREE.TubeGeometry(c,Math.max(20,pts.length*14),r,8),MP(col,{roughness:.5,clearcoat:.3}),[0,0,0],par)};
+const cvs=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+const LBL=(txt,w,h,pos,par,col='#fff',rot=[-PI/2,0,0])=>{const t=cvs(512,Math.round(512*h/w),(g,W,H)=>{g.fillStyle=col;g.font='700 '+Math.round(H*.7)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2)});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));m.position.set(...pos);m.rotation.set(...rot);(par||scene).add(m);return m};
+let _gt;const glowTex=()=>_gt||(_gt=cvs(128,128,(g)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}));
+const glow=(col,par,pos,size)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));s.position.set(...pos);s.scale.set(size,size,1);(par||scene).add(s);return s};
+function polyAt(pts,u){let L=0;const s=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);s.push(l);L+=l}let d=u*L;for(let i=0;i<pts.length;i++){if(d<=s[i]||i==pts.length-1){const a=pts[i],b=pts[(i+1)%pts.length],k=s[i]?d/s[i]:0;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}d-=s[i]}}
+const setEnv=v=>scene.traverse(o=>{if(o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=v});
+function plot(g,W,H,series,lo,hi,label,lines=[]){
+ g.clearRect(0,0,W,H);g.strokeStyle='#26354b';g.lineWidth=1;
+ for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,H*i/4);g.lineTo(W,H*i/4);g.stroke()}
+ for(const [v,c] of lines){const y=H-(v-lo)/(hi-lo)*H;g.strokeStyle=c;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.setLineDash([])}
+ for(const s of series){g.strokeStyle=s.c;g.lineWidth=2;g.beginPath();s.d.forEach((v,i)=>{const x=i*W/(s.n-1),y=H-(clamp(v,lo,hi)-lo)/(hi-lo)*H;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+ g.fillStyle='#9ca3af';g.font='11px sans-serif';g.fillText(label,8,14)}
+
+/* ================= scene base ================= */
+let _ft;const floorTex=()=>_ft||(_ft=(()=>{const t=cvs(256,256,(g,w,h)=>{g.fillStyle='#1a2330';g.fillRect(0,0,w,h);for(let i=0;i<2500;i++){g.fillStyle='rgba(255,255,255,'+Math.random()*.03+')';g.fillRect(Math.random()*w,Math.random()*h,2,2)}g.strokeStyle='#2a3a52';g.lineWidth=2;g.strokeRect(0,0,w,h)});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(40,40);return t})());
+function newScene(){
+ if(scene)scene.traverse(o=>{if(o.geometry)o.geometry.dispose()});
+ Object.values(MT).forEach(m=>m.envMapIntensity=.8);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x0b111a);scene.environment=envTex;scene.fog=new THREE.Fog(0x0b111a,35,80);
+ hemi=new THREE.HemisphereLight(0xcfe3ff,0x1a2230,.5);scene.add(hemi);
+ key=new THREE.DirectionalLight(0xfff1e0,2.4);key.position.set(7,13,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+ const sc=key.shadow.camera;sc.left=sc.bottom=-16;sc.right=sc.top=16;sc.near=1;sc.far=45;key.shadow.bias=-.0004;key.shadow.normalBias=.04;scene.add(key);
+ const rim=new THREE.DirectionalLight(0x6aa0ff,.8);rim.position.set(-8,5,-8);scene.add(rim);
+ const f=new THREE.Mesh(new THREE.CircleGeometry(45,64),new THREE.MeshStandardMaterial({map:floorTex(),roughness:.85,metalness:.1}));f.rotation.x=-PI/2;f.receiveShadow=true;scene.add(f);
+}
+
+/* ================= reusable parts ================= */
+function wheel(r,w,par,pos){
+ const g=new THREE.Group();g.position.set(...pos);(par||scene).add(g);
+ const spin=new THREE.Group();g.add(spin);const t=new THREE.Group();t.rotation.z=PI/2;spin.add(t);
+ const pts=[[.62,-.5],[.92,-.5],[.99,-.42],[1,-.3],[1,.3],[.99,.42],[.92,.5],[.62,.5]].map(([x,y])=>new THREE.Vector2(x*r,y*w));
+ add(new THREE.LatheGeometry(pts,56),new THREE.MeshStandardMaterial({color:0x101113,roughness:.92,side:THREE.DoubleSide}),[0,0,0],t);
+ CY(r*.64,w*.8,M(0xd9dde3,{roughness:.4}),[0,0,0],t,null,40);CY(r*.2,w*.98,MT.steel,[0,0,0],t,null,20);
+ for(let i=0;i<3;i++)for(const s of [1,-1])add(new THREE.BoxGeometry(r*1.05,w*.05,r*.12),MT.black,[0,s*w*.41,0],t,[0,i*PI/3,0]);
+ return{g,spin}}
+function arduino(par,pos,ry=0){
+ const g=new THREE.Group();g.position.set(...pos);g.rotation.y=ry;(par||scene).add(g);
+ RB(1.0,.05,.78,MT.pcb,[0,0,0],g,.03);
+ RB(.27,.2,.3,MT.alu,[-.42,.125,-.17],g,.02);RB(.26,.2,.24,MT.black,[-.43,.125,.24],g,.02);
+ RB(.8,.1,.07,MT.black,[.06,.075,-.34],g,.01);RB(.62,.1,.07,MT.black,[.15,.075,.34],g,.01);
+ RB(.46,.07,.13,MT.black,[.2,.06,.02],g,.01);RB(.14,.05,.06,MT.alu,[-.02,.05,-.2],g,.01);RB(.09,.06,.09,M(0xdd2222),[-.3,.055,.28],g,.02);
+ add(new THREE.BoxGeometry(.04,.02,.04),EM(0x22ff66,1.5),[-.2,.035,.1],g);
+ LBL('ARDUINO UNO',.55,.09,[.12,.03,-.14],g);
+ return g}
+function driver(par,pos,ry=0){
+ const g=new THREE.Group();g.position.set(...pos);g.rotation.y=ry;(par||scene).add(g);
+ RB(.64,.05,.64,MP(0xb4232a,{roughness:.45}),[0,0,0],g,.03);RB(.4,.07,.3,MT.black,[0,.06,-.08],g,.02);
+ for(let i=0;i<6;i++)RB(.03,.2,.28,MT.black,[-.17+i*.068,.19,-.08],g,.005);
+ for(const x of [-.2,0,.2])RB(.16,.14,.14,MT.blue,[x,.095,.25],g,.02);
+ return g}
+function hcsr04(par,pos,ry=0,s=1){
+ const g=new THREE.Group();g.position.set(...pos);g.rotation.y=ry;g.scale.setScalar(s);(par||scene).add(g);
+ RB(.95,.5,.05,MP(0x1e5fd6,{roughness:.4}),[0,0,0],g,.03);
+ for(const x of [-.25,.25]){CY(.17,.22,MT.alu,[x,.02,.12],g,[PI/2,0,0]);CY(.14,.02,MT.black,[x,.02,.235],g,[PI/2,0,0])}
+ for(let i=0;i<4;i++)RB(.06,.14,.06,MT.brass,[-.15+i*.1,-.3,0],g,.01);
+ return g}
+function servo(par,pos,rot=[0,0,0]){
+ const g=new THREE.Group();g.position.set(...pos);g.rotation.set(...rot);(par||scene).add(g);
+ const b=MP(0x2563eb,{roughness:.35});
+ RB(.95,.8,.5,b,[0,0,0],g,.05);RB(1.35,.08,.5,b,[0,.18,0],g,.02);
+ CY(.2,.1,MT.black,[.28,.45,0],g,null,24);CY(.08,.14,MT.alu,[.28,.55,0],g,null,16);
+ [[.07,0xf59e0b],[0,0xdc2626],[-.07,0x7c4a1e]].forEach(([z,c])=>wire([[-.47,-.15,z],[-.8,-.2,z],[-1.1,-.45,z+.05]],c,g,.03));
+ return g}
+function ledModel(par,pos,col=0xff2a2a,s=1){
+ const g=new THREE.Group();g.position.set(...pos);g.scale.setScalar(s);(par||scene).add(g);
+ const mat=new THREE.MeshPhysicalMaterial({color:col,roughness:.12,clearcoat:1,emissive:col,emissiveIntensity:0,transparent:true,opacity:.9,side:THREE.DoubleSide});
+ const prof=[[0,0],[.3,0],[.32,.06],[.3,.1],[.28,.55],[.22,.78],[.12,.9],[0,.94]].map(([x,y])=>new THREE.Vector2(x,y));
+ add(new THREE.LatheGeometry(prof,32),mat,[0,.35,0],g);
+ add(new THREE.ConeGeometry(.08,.22,12),MT.steel,[0,.62,0],g);
+ rod([0,.38,.13],[0,0,.13],.028,MT.steel,g);rod([0,.38,-.13],[0,0,-.13],.028,MT.steel,g);
+ const halo=glow(col,g,[0,.85,0],3),light=new THREE.PointLight(col,0,7,2);light.position.set(0,1.2,0);g.add(light);
+  let dead=false;
+ return{g,get dead(){return dead},
+  set(v){if(dead)return;mat.emissiveIntensity=v*1.4;light.intensity=v*14;halo.material.opacity=clamp(v/2.2,0,1)*.85;halo.scale.setScalar(2.4+v*.8)},
+  char(){dead=true;mat.color.setHex(0x050505);mat.emissive.setHex(0x000000);mat.emissiveIntensity=0;mat.opacity=1;mat.roughness=.85;mat.clearcoat=0;halo.material.opacity=0;light.intensity=0},
+  fix(){dead=false;mat.color.setHex(col);mat.emissive.setHex(col);mat.opacity=.9;mat.roughness=.12;mat.clearcoat=1}}}
+const BC=[0x000000,0x7a3b10,0xd62828,0xff7a00,0xffd60a,0x1fa34a,0x2563eb,0x8b5cf6,0x808080,0xffffff];
+function resModel(par,pos,ry=0){
+ const g=new THREE.Group();g.position.set(...pos);g.rotation.y=ry;(par||scene).add(g);
+  const bodyM=MP(0xd9b98c,{roughness:.55,clearcoat:.3});
+ add(new THREE.CapsuleGeometry(.17,.62,8,24),bodyM,[0,0,0],g,[0,0,PI/2]);
+ const bands=[-.3,-.16,-.02,.26].map((x,i)=>{const m=M(i==3?0xc9a24b:0,{roughness:.4,metalness:i==3?.8:0});add(new THREE.CylinderGeometry(.178,.178,.07,24),m,[x,0,0],g,[0,0,PI/2]);return m});
+ rod([-.7,0,0],[-.45,0,0],.025,MT.steel,g);rod([.45,0,0],[.7,0,0],.025,MT.steel,g);
+ g.setBands=ohm=>{const e=Math.floor(Math.log10(ohm))-1,d=Math.round(ohm/10**e);bands[0].color.setHex(BC[Math.floor(d/10)]);bands[1].color.setHex(BC[d%10]);bands[2].color.setHex(BC[clamp(e,0,9)])};
+  g.char=()=>{bodyM.color.setHex(0x0b0b0b);bodyM.clearcoat=0;bands.forEach(b=>{b.color.setHex(0x1c1c1c);b.metalness=0})};
+ g.fix=()=>{bodyM.color.setHex(0xd9b98c);bodyM.clearcoat=.3;bands[3].color.setHex(0xc9a24b);bands[3].metalness=.8};
+ return g}
+function breadboard(par,pos,cols=30,ry=0){
+ const sp=.27,rows=5,w=cols*sp+.7,d=2*(.35+(rows-1)*sp)+.9;
+ const g=new THREE.Group();g.position.set(...pos);g.rotation.y=ry;(par||scene).add(g);
+ RB(w,.3,d,MP(0xe9e5d9,{roughness:.55,clearcoat:.15}),[0,-.13,0],g,.1);
+ add(new THREE.BoxGeometry(w-.4,.02,.2),M(0xb9b4a6),[0,.025,0],g);
+ add(new THREE.BoxGeometry(w-.6,.008,.04),M(0xdc2626),[0,.024,-(d/2-.22)],g);
+ add(new THREE.BoxGeometry(w-.6,.008,.04),M(0x2563eb),[0,.024,d/2-.22],g);
+ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.03,.11),M(0x15171a,{roughness:.8}),2*rows*cols),o=new THREE.Object3D();let n=0;
+ for(const h of [-1,1])for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){o.position.set((c-(cols-1)/2)*sp,.03,h*(.35+r*sp));o.updateMatrix();im.setMatrixAt(n++,o.matrix)}
+ im.frustumCulled=false;g.add(im);return g}
+function to92(par,pos,ry=0){
+ const g=new THREE.Group();g.position.set(...pos);g.rotation.y=ry;(par||scene).add(g);
+ add(new THREE.CylinderGeometry(.15,.15,.38,24,1,false,-PI/2,PI),MT.black,[0,.38,0],g);add(new THREE.BoxGeometry(.3,.38,.012),MT.black,[0,.38,0],g);
+ for(const x of [-.1,0,.1])rod([x,.2,0],[x,0,0],.022,MT.steel,g);
+ return g}
+function botModel(kind){
+ const g=new THREE.Group();scene.add(g);const spins=[],lamps=[];const plate=MP(0x181b21,{roughness:.3});
+ RB(1.5,.07,2.2,plate,[0,.42,0],g,.14);RB(1.38,.06,1.7,plate,[0,.93,0],g,.12);
+ for(const x of [-.55,.55])for(const z of [-.6,.6])CY(.05,.5,MT.brass,[x,.675,z],g,null,12);
+ for(const s of [1,-1]){
+  RB(.3,.34,.8,MT.yellow,[s*.62,.4,0],g,.06);CY(.12,.45,MT.steel,[s*.62,.4,-.62],g,[PI/2,0,0]);
+  CY(.05,.35,MT.steel,[s*.82,.34,0],g,[0,0,PI/2],16);spins.push(wheel(.34,.24,g,[s*.95,.34,0]).spin)}
+ CY(.04,.2,MT.steel,[0,.285,-.9],g,null,12);SP(.1,MT.alu,[0,.1,-.9],g);
+ RB(1.0,.28,.55,MT.black,[0,.6,-.45],g,.05);for(const z of [-.58,-.32])CY(.11,.9,M(0x2563eb,{roughness:.4}),[0,.68,z],g,[0,0,PI/2]);
+ arduino(g,[0,.99,-.5],PI/2);driver(g,[0,.99,.45]);
+ if(kind==='ir'){
+  RB(1.0,.05,.3,MT.black,[0,.42,1.2],g,.015);
+  for(const s of [1,-1]){RB(.3,.03,.34,MP(0x1e5fd6),[s*.32,.2,1.2],g,.01);for(const dx of [-.1,.1])CY(.03,.2,MT.steel,[s*.32+dx,.31,1.12],g,null,8);
+   const m=EM(0xff2a2a,1.5);SP(.06,m,[s*.32,.17,1.2],g);lamps.push(m)}}
+ else hcsr04(g,[0,1.22,.82]);
+ return{g,spins,sL:lamps[0],sR:lamps[1]}}
+const setLamp=(m,on)=>{const c=on?0x22ff66:0xff2a2a;m.color.setHex(c);m.emissive.setHex(c)};
+function carModel(color=0x1d4ed8){
+ const g=new THREE.Group();scene.add(g);const paint=MP(color,{metalness:.6,roughness:.3,clearcoatRoughness:.08});
+ RB(4.2,.75,1.9,paint,[0,.75,0],g,.28);RB(2.3,.7,1.72,MT.black,[-.15,1.45,0],g,.3);RB(2.34,.5,1.76,MT.glass,[-.15,1.5,0],g,.2);RB(2.0,.1,1.6,paint,[-.15,1.85,0],g,.04);
+ RB(.12,.2,1.5,EM(0xff2a2a,.8),[-2.1,.9,0],g,.03);for(const z of [-.62,.62])RB(.12,.2,.5,EM(0xfff4d6,1),[2.1,.9,z],g,.04);
+ RB(.14,.3,1.7,MT.black,[2.12,.5,0],g,.05);RB(.14,.3,1.7,MT.black,[-2.12,.5,0],g,.05);
+ const wh=[];for(const x of [1.35,-1.35])for(const z of [.98,-.98]){const w=wheel(.42,.32,g,[x,.42,z]);w.g.rotation.y=PI/2;wh.push(w.spin)}
+ return{g,wh}}
+
+/* ================= PROJECTS ================= */
+const P=[];
+
+/* ---- 1 ROBOT ARM ---- */
+P.push({name:'Robot Arm (FK)',level:'Beginner',group:'core',
+desc:'A 3-joint robot arm: base, shoulder and elbow. Move the sliders and watch the red tip: the readout shows its X / Y / Z position. This is <b>forward kinematics</b>: joint angles in, tip position out. On real hardware, three potentiometers drive three servos.',
+parts:['Arduino Uno or Nano','3× SG90 / MG90S servo','3× 10kΩ potentiometer','External 5V 2A supply (servos pull a lot of current)','Breadboard + jumper wires','Card, wood or 3D-printed arm links'],
+steps:['Mount servo 1 (base) flat, horn pointing up. It turns the whole arm left and right.','Mount servo 2 (shoulder) on the base horn with its shaft horizontal, and attach a 10-12 cm link.','Mount servo 3 (elbow) at the end of link 1 and attach a second link.','Centre all servos at 90° before fitting the horns so the arm starts straight.','Power the servos from the external 5V supply, not the Arduino 5V pin, and join all grounds together.'],
+wires:[['D9','Base servo','Signal (orange)',cO],['D10','Shoulder servo','Signal (orange)',cO],['D11','Elbow servo','Signal (orange)',cO],['5V ext.','3 servos','Red wire',cR],['GND','3 servos','Brown wire',cK],['GND','External 5V supply','GND (join to Arduino GND)',cK],['A0','Pot 1 (base)','Middle pin',cY],['A1','Pot 2 (shoulder)','Middle pin',cY],['A2','Pot 3 (elbow)','Middle pin',cY],['5V','3 pots','Outer pin 1',cR],['GND','3 pots','Outer pin 2',cK]],
+how:[['#include <Servo.h>','Loads the Servo library. It generates the 50 Hz pulse train a hobby servo expects, so you only say an angle.'],['baseS.attach(9);','Tells the library which pin carries this servo\'s signal wire. Each servo gets its own pin.'],['analogRead(A0)','Reads the potentiometer as a number from 0 to 1023 (the Arduino ADC is 10-bit).'],['map(value, 0, 1023, 0, 180)','Rescales that 0-1023 reading into 0-180 degrees, the range a servo understands.'],['shoulderS.write(angle);','Moves the servo. The loop runs forever, so turning a pot moves its joint instantly.'],['delay(15);','Gives the servos a moment to move and keeps the signal from jittering.']],
+tips:['The simulator computes the tip like this: radial reach = L1·sin(θ1) + L2·sin(θ1+θ2), height = L1·cos(θ1) + L2·cos(θ1+θ2). The base angle then spins everything around the vertical axis.','Set shoulder 0° and elbow 0°: the arm points straight up, the highest reach.','Try making the code ignore small pot changes (a dead-band) to stop servo jitter.'],
+controls:[{id:'base',label:'Base °',min:-90,max:90,val:0},{id:'sh',label:'Shoulder °',min:-90,max:90,val:30},{id:'el',label:'Elbow °',min:-120,max:120,val:40}],
+code:`#include <Servo.h>
+
+Servo baseS, shoulderS, elbowS;
+
+void setup() {
+  baseS.attach(9);       // signal wires
+  shoulderS.attach(10);
+  elbowS.attach(11);
+}
+
+void loop() {
+  // each potentiometer controls one joint (0-180 degrees)
+  int a = map(analogRead(A0), 0, 1023, 0, 180);
+  int b = map(analogRead(A1), 0, 1023, 0, 180);
+  int c = map(analogRead(A2), 0, 1023, 0, 180);
+
+  baseS.write(a);
+  shoulderS.write(b);
+  elbowS.write(c);
+
+  delay(15);             // let the servos move
+}`,
+build(S){
+ S.cam([8,6.5,9],[0,2.4,0]);const L1=2.6,L2=2.2;
+ CY(1.6,.3,MT.black,[0,.15,0]);TR(1.6,.05,MT.alu,[0,.3,0],scene,[PI/2,0,0]);
+ for(let i=0;i<6;i++){const a=i*PI/3;CY(.07,.06,MT.steel,[Math.cos(a)*1.3,.33,Math.sin(a)*1.3],scene,null,6)}
+ const yaw=new THREE.Group();yaw.position.y=.3;scene.add(yaw);
+ CY(1.05,.24,MT.alu,[0,.12,0],yaw);
+ for(const z of [-.52,.52])RB(1.1,1.6,.14,MT.alu,[0,1.0,z],yaw,.09);
+ CY(.24,1.3,MT.steel,[0,1.3,0],yaw,[PI/2,0,0]);servo(yaw,[-.28,1.3,1.0],[-PI/2,0,0]);
+ const sh=new THREE.Group();sh.position.y=1.3;yaw.add(sh);
+ for(const z of [-.3,.3])RB(.5,L1+.5,.1,MT.alu,[0,L1/2,z],sh,.2);
+ for(const y of [.35,L1*.55])CY(.05,.6,MT.steel,[0,y,0],sh,[PI/2,0,0],12);
+ const el=new THREE.Group();el.position.y=L1;sh.add(el);
+ CY(.2,1.0,MT.steel,[0,0,0],el,[PI/2,0,0]);servo(sh,[-.28,L1,.75],[-PI/2,0,0]);
+ for(const z of [-.14,.14])RB(.42,L2+.4,.08,MT.alu,[0,L2/2,z],el,.16);
+ RB(.5,.38,.46,MP(0x1e5fd6),[0,L2+.15,0],el,.06);
+ for(const s of [-1,1]){RB(.1,.8,.2,MT.alu,[s*.3,L2+.7,0],el,.04);RB(.1,.28,.2,MT.alu,[s*.22,L2+1.1,0],el,.04,[0,0,-s*.35])}
+ const tip=SP(.12,EM(0xff3b3b,2),[0,L2+1.0,0],el);
+ return{update(){
+  yaw.rotation.y=rad(vals.base);sh.rotation.z=-rad(vals.sh);el.rotation.z=-rad(vals.el);
+  scene.updateMatrixWorld(true);const p=tip.getWorldPosition(new THREE.Vector3());
+  S.out('<b>End-effector (tip)</b><br>X '+p.x.toFixed(2)+'<br>Y '+(p.y-.3).toFixed(2)+'<br>Z '+p.z.toFixed(2)+'<br><span style="opacity:.65">units above the base plate</span>')}}}});
+
+/* ---- 2 LINE FOLLOWER ---- */
+P.push({name:'Line Follower',level:'Beginner',group:'core',
+desc:'Two IR sensors under the front look for the black line. Left sensor sees black → steer left. Right sensor sees black → steer right. Both on the line → go straight. Press Start and watch the lap timer; the sensor lights turn green when they see the line.',
+parts:['Arduino Uno','L298N motor driver','2× TT gear motors + wheels','Caster wheel','2× IR reflective sensor modules (TCRT5000)','7.4V battery pack (2× 18650)','Chassis, black electrical tape on a white board'],
+steps:['Mount the motors on the sides and the caster wheel at the back for stability.','Fix both IR sensors at the FRONT, 3-8 mm above the floor, pointing down.','Space them slightly wider than the tape (2 cm tape → sensors about 2.5-3 cm apart).','Wire the motors to the L298N outputs. If a wheel spins backwards, swap its two motor wires.','Battery + to the L298N 12V terminal. Battery − to the L298N GND AND an Arduino GND (common ground is a must).','Turn each sensor\'s trimmer pot until its module LED turns on over the tape only.'],
+wires:[['D2','Left IR sensor','OUT',cG],['D3','Right IR sensor','OUT',cG],['5V','IR sensors (both)','VCC',cR],['GND','IR sensors (both)','GND',cK],['D5','L298N driver','ENA (left speed)',cB],['D7','L298N driver','IN1',cB],['D8','L298N driver','IN2',cB],['D6','L298N driver','ENB (right speed)',cO],['D9','L298N driver','IN3',cO],['D10','L298N driver','IN4',cO],['GND','L298N driver','GND (common ground)',cK],['Batt +','L298N driver','12V terminal',cR],['Batt −','L298N driver','GND terminal',cK]],
+how:[['const int BLACK = HIGH;','Most IR modules output HIGH over black and LOW over white. If your robot runs away from the line, flip this to LOW.'],['void drive(int l, int r)','One helper that drives both motors. A positive number is forward, negative is reverse, and the size sets speed.'],['digitalWrite(IN1, l > 0); digitalWrite(IN2, l < 0);','The L298N picks direction from IN1/IN2. Forward sets IN1 HIGH and IN2 LOW, reverse does the opposite.'],['analogWrite(ENA, abs(l));','ENA is a PWM pin. A bigger number (0-255) means a faster motor.'],['if (l && r) drive(SPD, SPD);','Both sensors on the line: go straight.'],['else if (l) drive(SPD/6, SPD);','Line drifting left: slow the left wheel so the robot turns left. The same idea applies on the right.'],['lastTurn','Remembers which way you last turned. If the line is lost, the robot keeps turning that way until it finds it again.']],
+tips:['Lower SPD for sharp tracks, raise it for long smooth ones.','Replace SPD/6 with 0 for sharper turns, or with -SPD/2 so the inner wheel reverses.','Add a third sensor in the middle for smoother tracking.'],
+controls:[{id:'speed',label:'Speed',min:1,max:4,val:2.5,step:.1}],
+code:`const int L_S = 2, R_S = 3;           // IR sensors
+const int ENA = 5, IN1 = 7, IN2 = 8;  // left motor
+const int ENB = 6, IN3 = 9, IN4 = 10; // right motor
+const int SPD = 150;                  // 0-255
+const int BLACK = HIGH;               // flip to LOW if reversed
+int lastTurn = 1;                     // 1 = left, -1 = right
+
+void drive(int l, int r) {
+  digitalWrite(IN1, l > 0); digitalWrite(IN2, l < 0);
+  analogWrite(ENA, abs(l));
+  digitalWrite(IN3, r > 0); digitalWrite(IN4, r < 0);
+  analogWrite(ENB, abs(r));
+}
+
+void setup() {
+  pinMode(L_S, INPUT); pinMode(R_S, INPUT);
+  int outs[] = {ENA, IN1, IN2, ENB, IN3, IN4};
+  for (int i = 0; i < 6; i++) pinMode(outs[i], OUTPUT);
+}
+
+void loop() {
+  bool l = digitalRead(L_S) == BLACK;
+  bool r = digitalRead(R_S) == BLACK;
+
+  if (l && r) {
+    drive(SPD, SPD);                    // straight
+  } else if (l) {
+    drive(SPD / 6, SPD);  lastTurn = 1; // steer left
+  } else if (r) {
+    drive(SPD, SPD / 6);  lastTurn = -1; // steer right
+  } else if (lastTurn > 0) {
+    drive(SPD / 6, SPD);                // lost line: go left
+  } else {
+    drive(SPD, SPD / 6);                // lost line: go right
+  }
+}`,
+build(S){
+ S.cam([0,15,12],[0,0,0]);const A=7,Bz=4.5,LW=.5,LF=1.2,TW=1.9;
+ RB(19.4,.1,14.4,MP(0x222a38,{roughness:.5}),[0,.05,0],scene,.05);
+ const trk=cvs(1440,1040,(g,w,h)=>{g.fillStyle='#ecece6';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){g.fillStyle='rgba(0,0,0,'+Math.random()*.04+')';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  g.strokeStyle='#0c0c0c';g.lineWidth=LW*80;g.beginPath();g.ellipse(w/2,h/2,A*80,Bz*80,0,0,PI*2);g.stroke();g.fillStyle='#d62828';g.fillRect(w/2+A*80-45,h/2-8,90,16)});
+ const pl=new THREE.Mesh(new THREE.PlaneGeometry(18,13),new THREE.MeshStandardMaterial({map:trk,roughness:.9}));pl.rotation.x=-PI/2;pl.position.y=.102;pl.receiveShadow=true;scene.add(pl);
+ const bot=botModel('ir');
+ const onLine=(x,z)=>{const t=Math.atan2(z/Bz,x/A);return Math.hypot(x-A*Math.cos(t),z-Bz*Math.sin(t))<LW/2};
+ let st,run;const reset=()=>{st={x:A,z:0,th:0,pa:0,acc:0,t:0,laps:0,ls:0,last:0,best:0,turn:1};run=false};reset();
+ return{actions:{'▶ Start':()=>run=true,'↺ Reset':reset},update(dt){
+  const sn=Math.sin(st.th),cs=Math.cos(st.th),px=st.x+sn*LF,pz=st.z+cs*LF,lx=cs*.32,lz=-sn*.32;
+  const l=onLine(px+lx,pz+lz),r=onLine(px-lx,pz-lz);setLamp(bot.sL,l);setLamp(bot.sR,r);
+  if(run){const v=vals.speed;let vl,vr;
+   if(l&&r){vl=vr=v}else if(l){vl=v*.1;vr=v;st.turn=1}else if(r){vl=v;vr=v*.1;st.turn=-1}else if(st.turn>0){vl=v*.1;vr=v}else{vl=v;vr=v*.1}
+   st.th+=(vr-vl)/TW*dt;const sp=(vl+vr)/2;st.x+=Math.sin(st.th)*sp*dt;st.z+=Math.cos(st.th)*sp*dt;st.t+=dt;
+   bot.spins[0].rotation.x+=vl/.34*dt;bot.spins[1].rotation.x+=vr/.34*dt;
+   const a=Math.atan2(st.z/Bz,st.x/A);let d=a-st.pa;if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;st.acc+=d;st.pa=a;
+   if(st.acc>=2*PI){st.acc-=2*PI;st.laps++;st.last=st.t-st.ls;st.ls=st.t;st.best=st.best?Math.min(st.best,st.last):st.last}}
+  bot.g.position.set(st.x,.1,st.z);bot.g.rotation.y=st.th;
+  S.out('Laps '+st.laps+' • Time '+st.t.toFixed(1)+'s<br>Last '+st.last.toFixed(1)+'s • Best '+st.best.toFixed(1)+'s<br>Sensors: L='+(+l)+'  R='+(+r))}}}});
+
+/* ---- 3 OBSTACLE AVOIDER ---- */
+P.push({name:'Obstacle Avoider',level:'Beginner',group:'core',
+desc:'An ultrasonic sensor (HC-SR04) measures the distance ahead (red ray). If something is closer than the threshold (red floor zone), the robot turns away. <b>Drag the cardboard boxes</b> with your mouse to rearrange the arena.',
+parts:['Arduino Uno','HC-SR04 ultrasonic sensor','L298N motor driver','2× TT motors + wheels + caster','7.4V battery pack','Chassis'],
+steps:['Mount the HC-SR04 at the very FRONT, facing forward, 5-8 cm above the floor.','Keep both "eyes" clear. Nothing should block the front.','Do not tilt it. A tilted sensor reads the floor as an obstacle.','Motor and L298N wiring is the same as the line follower.','Start with a 20 cm threshold. Faster robots need a larger one (more stopping distance).'],
+wires:[['D11','HC-SR04 sensor','TRIG',cG],['D12','HC-SR04 sensor','ECHO',cG],['5V','HC-SR04 sensor','VCC',cR],['GND','HC-SR04 sensor','GND',cK],['D5','L298N driver','ENA',cB],['D7','L298N driver','IN1',cB],['D8','L298N driver','IN2',cB],['D6','L298N driver','ENB',cO],['D9','L298N driver','IN3',cO],['D10','L298N driver','IN4',cO],['GND','L298N driver','GND (common)',cK],['Batt +','L298N driver','12V terminal',cR],['Batt −','L298N driver','GND terminal',cK]],
+how:[['digitalWrite(TRIG, HIGH); delayMicroseconds(10);','A 10 microsecond pulse on TRIG makes the sensor send out an ultrasonic burst.'],['pulseIn(ECHO, HIGH, 30000)','Measures how long ECHO stays HIGH, which is the sound\'s round-trip time. 30000 µs is a timeout if nothing is in range.'],['t * 0.034 / 2','Sound travels 0.034 cm per microsecond. Divide by 2 because the echo travelled there and back.'],['if (d < THRESHOLD_CM)','Obstacle close: reverse for 0.3 s, then spin right for 0.4 s to point somewhere new.'],['else drive(SPD, SPD);','Path clear: drive straight ahead.']],
+tips:['Make the turn direction random with random(0,2) so the robot does not get stuck in corners.','Read the sensor 3 times and use the median to ignore false readings.','Mount the sensor on a servo and look left and right before choosing a direction.'],
+controls:[{id:'thr',label:'Detect dist',min:1,max:6,val:3,step:.5},{id:'speed',label:'Speed',min:1,max:5,val:2.5,step:.1}],
+code:`const int TRIG = 11, ECHO = 12;
+const int ENA = 5, IN1 = 7, IN2 = 8;
+const int ENB = 6, IN3 = 9, IN4 = 10;
+const int SPD = 150;
+const int THRESHOLD_CM = 20;
+
+void drive(int l, int r) {
+  digitalWrite(IN1, l > 0); digitalWrite(IN2, l < 0);
+  analogWrite(ENA, abs(l));
+  digitalWrite(IN3, r > 0); digitalWrite(IN4, r < 0);
+  analogWrite(ENB, abs(r));
+}
+
+long readCm() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);   // timeout 30 ms
+  if (t == 0) return 400;                // no echo = far away
+  return t * 0.034 / 2;                  // microseconds -> cm
+}
+
+void setup() {
+  pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT);
+  int outs[] = {ENA, IN1, IN2, ENB, IN3, IN4};
+  for (int i = 0; i < 6; i++) pinMode(outs[i], OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  long d = readCm();
+  Serial.println(d);
+
+  if (d < THRESHOLD_CM) {
+    drive(-SPD, -SPD); delay(300);   // back up a little
+    drive(SPD, -SPD);  delay(400);   // spin right
+  } else {
+    drive(SPD, SPD);                 // go forward
+  }
+  delay(30);
+}`,
+build(S){
+ S.cam([0,17,12],[0,0,0]);const SOFF=1.06;
+ const wood=cvs(512,512,(g,w,h)=>{g.fillStyle='#b88a58';g.fillRect(0,0,w,h);for(let i=0;i<8;i++){g.fillStyle='rgba(70,40,20,.14)';g.fillRect(0,i*64,w,2)}for(let i=0;i<3000;i++){g.fillStyle='rgba(80,50,20,'+Math.random()*.1+')';g.fillRect(Math.random()*w,Math.random()*h,Math.random()*40,1)}});
+ RB(17.6,.1,17.6,M(0x4a3826),[0,.05,0],scene,.04);
+ const pl=new THREE.Mesh(new THREE.PlaneGeometry(17.2,17.2),new THREE.MeshStandardMaterial({map:wood,roughness:.75}));pl.rotation.x=-PI/2;pl.position.y=.101;pl.receiveShadow=true;scene.add(pl);
+ const walls=[[0,-8.8,17.6,.4],[0,8.8,17.6,.4],[-8.8,0,.4,17.6],[8.8,0,.4,17.6]].map(([x,z,w,d])=>RB(w,1.8,d,MP(0x334155,{roughness:.5}),[x,1.0,z],scene,.06));
+ const card=cvs(256,256,(g,w,h)=>{g.fillStyle='#b98b57';g.fillRect(0,0,w,h);for(let i=0;i<1500;i++){g.fillStyle='rgba(90,60,30,'+Math.random()*.12+')';g.fillRect(Math.random()*w,Math.random()*h,3,1)}g.fillStyle='#d9c49a';g.fillRect(0,h/2-14,w,28)});
+ const obs=[[-3,-2],[3.5,1],[0,3]].map(([x,z])=>{const m=RB(1.6,1.6,1.6,M(0xffffff,{map:card,roughness:.85}),[x,.9,z],scene,.06);S.drag.push(m);return m});
+ const bot=botModel('us');
+ const zone=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,1),new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:.2,depthWrite:false}));bot.g.add(zone);
+ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,1)]);const ray=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xff4444}));ray.frustumCulled=false;scene.add(ray);
+ const hit=SP(.1,EM(0xff3b3b,2),[0,1.3,0]);
+ const st={x:0,z:6,th:PI},rc=new THREE.Raycaster(),targets=[...walls,...obs];let run=true;
+ return{actions:{'⏯ Pause / Resume':()=>run=!run,'↺ Reset robot':()=>{st.x=0;st.z=6;st.th=PI}},update(dt){
+  const f=new THREE.Vector3(Math.sin(st.th),0,Math.cos(st.th));
+  rc.set(new THREE.Vector3(st.x,1.3,st.z),f);rc.far=18;const h=rc.intersectObjects(targets,false)[0];const hd=h?h.distance:18,d=Math.max(0,hd-SOFF);
+  const pa=g.attributes.position;pa.setXYZ(0,st.x+f.x*SOFF,1.3,st.z+f.z*SOFF);pa.setXYZ(1,st.x+f.x*hd,1.3,st.z+f.z*hd);pa.needsUpdate=true;hit.visible=!!h;hit.position.set(st.x+f.x*hd,1.3,st.z+f.z*hd);
+  const turning=d<vals.thr;
+  if(run){if(turning){st.th-=2.4*dt;bot.spins[0].rotation.x+=2.4*dt*3;bot.spins[1].rotation.x-=2.4*dt*3}else{st.x+=f.x*vals.speed*dt;st.z+=f.z*vals.speed*dt;bot.spins.forEach(s=>s.rotation.x+=vals.speed/.34*dt)}}
+  bot.g.position.set(st.x,.1,st.z);bot.g.rotation.y=st.th;zone.scale.z=vals.thr;zone.position.set(0,.02,SOFF+vals.thr/2);
+  S.out('Distance: '+d.toFixed(1)+' units<br>Threshold: '+vals.thr+'<br>'+(turning?'⟳ OBSTACLE → TURNING':'▲ CLEAR → FORWARD'))}}}});
+
+/* ---- 4 LED CIRCUIT ---- */
+P.push({name:'LED Circuit',level:'Beginner',group:'core',
+desc:'A real circuit on a breadboard: battery → switch → resistor → LED. Toggle the switch, take the resistor out, or flip the LED and see what happens. Current is <b>I = (V − 2V) ÷ R</b>. Yellow dots show conventional current flow. The resistor\'s colour bands change with its value!',
+parts:['Arduino Uno','Red LED','220Ω resistor (red-red-brown)','Push button','Breadboard + jumper wires'],
+steps:['The LED has a long leg (anode, +) and a short leg (cathode, −). The flat side of the body is the cathode.','Put the resistor in series with the LED. Either side works, but never skip it.','Pin D13 → resistor → LED anode. LED cathode → GND.','Button: one leg to D2, the opposite leg to GND (the internal pull-up means no extra resistor).','Resistor size: R = (Vsupply − Vled) ÷ I. For 5V, a 2V LED and 15 mA that is 200Ω, so use 220Ω.'],
+wires:[['D13','220Ω resistor','Leg 1',cR],['—','220Ω resistor','Leg 2 → LED anode (long leg)',cY],['GND','LED','Cathode (short leg)',cK],['D2','Push button','Leg 1',cG],['GND','Push button','Leg 2',cK]],
+how:[['const int LED = 13;','A named constant so you never have to remember pin numbers. Change it in one place.'],['pinMode(BTN, INPUT_PULLUP);','Turns on the Arduino\'s internal pull-up resistor. The pin reads HIGH normally and LOW when the button connects it to GND.'],['digitalRead(BTN) == LOW','True while the button is pressed. It looks backwards at first because of the pull-up.'],['digitalWrite(LED, ...)','Writes that true/false result straight to the LED pin. LED on while the button is held.']],
+tips:['In the simulator, drag the resistor to 100Ω and 5V: the current climbs past 30 mA and the LED burns out.','Change the code so the button toggles the LED on and off (it needs a variable to remember the state).','Try 1000Ω. The LED still works but is much dimmer.'],
+controls:[{id:'v',label:'Battery V',min:3,max:9,val:5,step:.5},{id:'r',label:'Resistor Ω',min:100,max:1000,val:220,step:10}],
+code:`const int LED = 13;
+const int BTN = 2;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  pinMode(BTN, INPUT_PULLUP);   // button reads LOW when pressed
+}
+
+void loop() {
+  // LED lights while the button is held
+  digitalWrite(LED, digitalRead(BTN) == LOW);
+}`,
+build(S){
+ S.cam([0,8,8.5],[0,0,0]);breadboard(scene,[0,0,0],32);
+ const x0=-3.2,x1=3.2,z0=-1.4,z1=1.4,Y=.3;
+ const bat=new THREE.Group();bat.position.set(x0,.35,0);scene.add(bat);
+ RB(1.0,.7,1.9,MP(0x2b2f36,{roughness:.35}),[0,0,0],bat,.08);RB(1.02,.72,.9,MP(0xb45309,{roughness:.3}),[0,0,0],bat,.06);LBL('3-9V',.8,.3,[0,.37,0],bat);
+ CY(.1,.1,MT.alu,[0,0,.97],bat,[PI/2,0,0],6);CY(.1,.1,MT.alu,[0,0,-.97],bat,[PI/2,0,0],6);
+ wire([[x0,Y,.95],[x0,Y,z1],[-1.88,Y,z1]],'#dc2626');wire([[-.92,Y,z1],[.66,Y,z1]],'#f97316');
+ wire([[1.94,Y,z1],[x1,Y,z1],[x1,Y,.5],[x1,.08,.15]],'#eab308');
+ wire([[x1,.08,-.15],[x1,Y,-.5],[x1,Y,z0],[x0,Y,z0],[x0,Y,-.95]],'#1f2937');
+ const swG=new THREE.Group();swG.position.set(-1.4,.2,z1);scene.add(swG);
+ RB(.9,.3,.5,MT.black,[0,0,0],swG,.05);RB(.92,.06,.52,MT.alu,[0,.17,0],swG,.02);const slider=RB(.3,.2,.3,MT.white,[.2,.27,0],swG,.04);
+ const res=resModel(scene,[1.3,.3,z1]);
+ const led=ledModel(scene,[x1,0,0],0xff2a2a,1.1);
+ const path=[[x0,.95],[x0,z1],[-1.9,z1],[-.9,z1],[.66,z1],[1.94,z1],[x1,z1],[x1,.15],[x1,-.15],[x1,z0],[x0,z0],[x0,-.95]];
+  const dots=[...Array(18)].map(()=>SP(.075,EM(0xfde047,2.5),[0,Y,0]));
+ const bits=[...Array(14)].map(()=>{const m=SP(.07,M(0x1a0505,{roughness:.8}),[0,0,0]);m.visible=false;m.userData.v=new THREE.Vector3();return m});
+ const smoke=[...Array(10)].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshBasicMaterial({color:0x555555,transparent:true,opacity:0,depthWrite:false}));scene.add(m);return m});
+ const flash=glow(0xfff1b0,scene,[x1,1.1,0],6);
+ let sw=true,hasR=true,flip=false,lastR=0,ovl=0,burnt=false,bt=0;
+ const burst=()=>{burnt=true;bt=0;led.char();if(hasR)res.char();
+  bits.forEach(b=>{b.visible=true;b.position.set(x1,1.1,0);b.userData.v.set((Math.random()-.5)*5,2+Math.random()*4,(Math.random()-.5)*5)})};
+ const repair=()=>{burnt=false;ovl=0;lastR=0;led.fix();res.fix();bits.forEach(b=>b.visible=false);smoke.forEach(s=>s.material.opacity=0)};
+ return{actions:{'Switch on / off':()=>sw=!sw,'Resistor in / out':()=>{hasR=!hasR;res.visible=hasR},'Flip LED':()=>flip=!flip,'🔧 Replace parts':repair},update(dt,t){
+  const V=vals.v,Rv=vals.r;if(!burnt&&Rv!==lastR){res.setBands(Rv);lastR=Rv}
+  let I=0,over=false,msg='';
+  if(burnt)msg='💥 LED burnt out'+(hasR?' and the resistor overheated':'')+'. Press "Replace parts".';
+  else if(!sw)msg='Switch is OPEN → no current path';
+  else if(flip)msg='LED is backwards → diode blocks current';
+  else if(V<=2)msg='Battery is below the LED forward voltage (~2V)';
+  else if(!hasR){over=true;msg='NO RESISTOR → huge current, LED is about to burn out!'}
+  else{I=(V-2)/Rv*1000;msg=I>30?'Current > 30 mA → LED is overheating!':'Circuit OK ✔';if(I>30)over=true}
+  if(!burnt){ovl=over?ovl+dt:Math.max(0,ovl-dt*2);if(ovl>1)burst()}
+  if(!burnt)led.set(over?(Math.sin(t*30)>0?3:.2)*(1+ovl):Math.min(I/20,1)*2);
+  led.g.rotation.y=flip?PI:0;slider.position.x=sw?.2:-.2;
+  if(burnt){bt+=dt;flash.material.opacity=Math.max(0,1-bt*5);flash.scale.setScalar(6+bt*10);
+   bits.forEach(b=>{if(!b.visible)return;const v=b.userData.v;v.y-=9*dt;b.position.addScaledVector(v,dt);if(b.position.y<.1){b.position.y=.1;v.set(0,0,0)}});
+   smoke.forEach((s,i)=>{const ph=(bt*.5+i/smoke.length)%1;s.position.set(x1+Math.sin(i*2+bt)*.2,1.2+ph*2.2,Math.cos(i*3)*.2);s.scale.setScalar(.6+ph*1.8);s.material.opacity=(1-ph)*.35*Math.min(1,bt)*Math.max(0,1-bt/10)})}
+  else flash.material.opacity=0;
+  const flow=(I>0||over)&&!flip&&!burnt;dots.forEach((d,i)=>{d.visible=flow;if(flow){const[x,z]=polyAt(path,(i/dots.length+t*.12)%1);d.position.set(x,Y+.02,z)}});
+  S.out('Battery '+V+' V • R '+(hasR?Rv+' Ω':'none')+'<br>Current: '+(burnt?'0 mA (circuit broken)':hasR?I.toFixed(1)+' mA':'≫ 100 mA')+'<br>'+msg)}}}});
+
+/* ---- 5 PID ---- */
+P.push({name:'PID Tuning Toy',level:'Intermediate',group:'core',
+desc:'A motor-driven arm tries to reach the target angle (green ghost). Tune Kp, Ki and Kd and watch the graph. <b>Kp</b> pushes toward the target, <b>Ki</b> removes leftover error, <b>Kd</b> damps overshoot. Press "Kick" to disturb it. On real hardware a potentiometer on the shaft gives the feedback.',
+parts:['Arduino Uno','DC gear motor with a potentiometer on the output shaft','L298N motor driver','10kΩ potentiometer for the setpoint','9V supply'],
+steps:['Attach the feedback potentiometer to the motor output shaft so it turns with the arm.','Start with Ki = 0 and Kd = 0. Raise Kp until the arm oscillates, then back off by half.','Add Kd to reduce overshoot and oscillation.','Add a very small Ki only if the arm stops slightly short of the target.','Open Tools → Serial Plotter at 9600 baud to see target vs position live.'],
+wires:[['D9','L298N driver','ENA (PWM)',cB],['D7','L298N driver','IN1',cB],['D8','L298N driver','IN2',cB],['GND','L298N driver','GND (common)',cK],['9V +','L298N driver','12V terminal',cR],['A0','Feedback pot','Middle pin',cY],['A1','Setpoint pot','Middle pin',cY],['5V','Both pots','Outer pin 1',cR],['GND','Both pots','Outer pin 2',cK]],
+how:[['err = target − pos','The error is how far you are from where you want to be. Everything else is built from it.'],['Kp * err','Proportional: the further away, the harder it pushes.'],['integ = integ + err * dt','Integral: adds up the error over time, so a small constant error eventually gets corrected.'],['constrain(integ, -200, 200)','Anti-windup. Stops the integral from growing huge while the motor is stuck.'],['deriv = (err − prevErr) / dt','Derivative: how fast the error is changing. It brakes the motor as it nears the target.'],['digitalWrite(IN1, u > 0)','The sign of the output sets the motor direction. The size of u becomes the PWM speed.'],['if (abs(err) < 5) pwm = 0;','A dead-band. It stops the motor buzzing when it is already close enough.']],
+tips:['The simulator uses degrees and the sketch uses raw ADC counts, so the gains differ. The method is the same.','If the real motor runs away from the target, swap IN1 and IN2.','Use the Serial Plotter to watch both lines: target should be flat, position should chase it.'],
+controls:[{id:'kp',label:'Kp',min:0,max:60,val:12,step:.5},{id:'ki',label:'Ki',min:0,max:40,val:0,step:.5},{id:'kd',label:'Kd',min:0,max:15,val:2,step:.1},{id:'tgt',label:'Target °',min:-70,max:70,val:45}],graph:true,
+code:`const int ENA = 9, IN1 = 7, IN2 = 8;
+const int FB = A0, SET = A1;
+float Kp = 2.0, Ki = 0.5, Kd = 0.1;   // tune these!
+float integ = 0, prevErr = 0;
+unsigned long prevT = 0;
+
+void setup() {
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  unsigned long now = millis();
+  float dt = (now - prevT) / 1000.0;
+  if (dt < 0.02) return;              // run at about 50 Hz
+  prevT = now;
+
+  int target = analogRead(SET);
+  int pos    = analogRead(FB);
+  float err  = target - pos;
+
+  integ = constrain(integ + err * dt, -200, 200);  // anti-windup
+  float deriv = (err - prevErr) / dt;
+  prevErr = err;
+
+  float u = Kp * err + Ki * integ + Kd * deriv;
+  int pwm = constrain(abs(u), 0, 255);
+  if (abs(err) < 5) pwm = 0;          // dead band stops buzzing
+
+  digitalWrite(IN1, u > 0);
+  digitalWrite(IN2, u < 0);
+  analogWrite(ENA, pwm);
+
+  Serial.print(target); Serial.print(",");   // Serial Plotter
+  Serial.println(pos);
+}`,
+build(S){
+ S.cam([0,4.5,12],[0,3.1,0]);const cy=3.2,g=S.g;
+ RB(4,.3,2.6,MT.black,[0,.15,-.4],scene,.08);RB(1.1,2.9,.9,MP(0x334155,{metalness:.5,roughness:.4}),[0,1.65,-1.2],scene,.1);
+ CY(.55,1.15,MT.steel,[0,cy,-.55],scene,[PI/2,0,0]);CY(.5,.12,MT.black,[0,cy,.09],scene,[PI/2,0,0]);CY(.1,.6,MT.alu,[0,cy,.3],scene,[PI/2,0,0]);
+ const dial=new THREE.Mesh(new THREE.CircleGeometry(3.95,64),new THREE.MeshBasicMaterial({map:cvs(1024,1024,(c,w,h)=>{c.translate(w/2,h/2);c.strokeStyle='#94a3b8';c.fillStyle='#cbd5e1';c.lineWidth=3;c.font='700 30px sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.beginPath();c.arc(0,0,480,0,PI*2);c.stroke();
+  for(let a=-90;a<=90;a+=10){for(const m of [1,-1]){const r=rad(a),cx=Math.cos(r)*m,sy=-Math.sin(r),L=a%30==0?44:24;c.beginPath();c.moveTo(cx*(480-L),sy*(480-L));c.lineTo(cx*480,sy*480);c.stroke()}
+   if(a%30==0&&a>=-60)c.fillText(a+'°',Math.cos(rad(a))*400,-Math.sin(rad(a))*400)}}),transparent:true,depthWrite:false}));
+ dial.position.set(0,cy,.17);scene.add(dial);
+ const arm=new THREE.Group();arm.position.set(0,cy,0);scene.add(arm);
+ RB(7,.28,.36,MP(0xdc2626,{metalness:.5,roughness:.3}),[0,0,.45],arm,.1);CY(.38,.28,MT.alu,[0,0,.45],arm,[PI/2,0,0]);CY(.12,.05,MT.black,[0,0,.62],arm,[PI/2,0,0]);
+ SP(.3,MT.steel,[3.4,0,.45],arm);CY(.36,.4,MT.steel,[-3.4,0,.45],arm,[PI/2,0,0]);SP(.12,EM(0xffffff,2),[3.5,0,.7],arm);
+ const tg=new THREE.Group();tg.position.set(0,cy,0);scene.add(tg);
+ const gh=add(new RoundedBoxGeometry(7,.28,.36,3,.1),new THREE.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:.35,depthWrite:false}),[0,0,.3],tg);gh.castShadow=false;
+ arduino(scene,[-5.4,.05,1.4],.3);driver(scene,[-5.2,.05,-.2],-.2);
+ const st={th:0,w:0,i:0,pe:0};let hist=[],hist2=[],tick=0,acc=0;
+ return{actions:{'💥 Kick':()=>st.w+=80,'↺ Reset':()=>{st.th=st.w=st.i=st.pe=0;hist=[];hist2=[]}},update(dt){
+  acc+=dt;const h=1/120;
+  while(acc>h){acc-=h;const e=vals.tgt-st.th;st.i=clamp(st.i+e*h,-100,100);const de=(e-st.pe)/h;st.pe=e;
+   const u=clamp(vals.kp*e+vals.ki*st.i+vals.kd*de,-600,600);st.w+=(u-1.5*st.w)*h;st.th+=st.w*h;
+   if(++tick%4===0){hist.push(st.th);hist2.push(vals.tgt);if(hist.length>180){hist.shift();hist2.shift()}}}
+  arm.rotation.z=rad(st.th);tg.rotation.z=rad(vals.tgt);
+  plot(g,340,130,[{d:hist2,c:'#22c55e',n:180},{d:hist,c:'#f59e0b',n:180}],-100,100,'green = target, orange = angle (last 6 s)');
+  S.out('Angle '+st.th.toFixed(1)+'°<br>Target '+vals.tgt+'°<br>Error '+(vals.tgt-st.th).toFixed(1)+'°')}}}});
+
+/* ---- 6 LDR NIGHT LIGHT ---- */
+P.push({name:'LDR Night Light',level:'Beginner',group:'beginner',
+desc:'A light-dependent resistor (LDR) and a 10kΩ resistor form a <b>voltage divider</b>. More light → higher analogRead value. The Arduino makes the LED brighter as the room gets darker. Drag the room-light slider to dim the desk lamp.',
+parts:['Arduino Uno','LDR (photoresistor)','10kΩ resistor','LED + 220Ω resistor','Breadboard + jumper wires'],
+steps:['Build the divider: 5V → LDR → junction → 10kΩ → GND. Connect the junction to A0.','Point the LDR at the room light and away from the LED, or the LED will fool it.','Put a 220Ω resistor in series with the LED: D9 → 220Ω → LED anode, cathode → GND.','Open the Serial Monitor to see the raw values, then adjust the map() range for your room.','Want an on/off light? Replace analogWrite with: if (light < 300) LED on.'],
+wires:[['5V','LDR','Leg 1',cR],['A0','LDR + 10kΩ junction','LDR leg 2 and resistor leg 1',cY],['GND','10kΩ resistor','Leg 2',cK],['D9','220Ω resistor','Leg 1',cB],['—','LED','Anode (long leg) ← resistor leg 2',cY],['GND','LED','Cathode (short leg)',cK]],
+how:[['analogRead(LDR)','Reads the divider voltage as 0-1023. Bright light means a low LDR resistance, so a higher voltage at A0.'],['map(light, 0, 1023, 255, 0)','Flips the scale: bright room (1023) gives LED PWM 0, dark room (0) gives PWM 255.'],['analogWrite(LED, brightness);','Sets the LED brightness with PWM. D9 is a PWM pin, which is why it was chosen.'],['Serial.println(light);','Prints the raw number so you can see your room\'s real range and adjust map().']],
+tips:['The LDR drops from about 200 kΩ in the dark to about 1 kΩ in bright light. The simulator uses that curve.','To make an automatic switch, turn the LED fully on below a threshold, e.g. if (light < 300).','Add a second reading and average them to stop flicker.'],
+controls:[{id:'light',label:'Room light %',min:0,max:100,val:80}],
+code:`const int LDR = A0;
+const int LED = 9;   // must be a PWM pin
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int light = analogRead(LDR);   // 0 (dark) ... 1023 (bright)
+
+  // darker room = brighter LED
+  int brightness = map(light, 0, 1023, 255, 0);
+  analogWrite(LED, brightness);
+
+  Serial.println(light);
+  delay(50);
+}`,
+build(S){
+ S.cam([1,7,10.5],[.5,1.2,1]);
+ breadboard(scene,[1.8,0,1.8],16);
+ const ldr=new THREE.Group();ldr.position.set(.9,0,1.3);scene.add(ldr);
+ CY(.34,.12,M(0xb8863b,{roughness:.5}),[0,.4,0],ldr);
+ const lt=new THREE.Mesh(new THREE.CircleGeometry(.3,32),new THREE.MeshBasicMaterial({map:cvs(128,128,(g,w,h)=>{g.fillStyle='#c58b3d';g.fillRect(0,0,w,h);g.strokeStyle='#4b3a22';g.lineWidth=6;g.beginPath();for(let i=0;i<6;i++){g.moveTo(14,22+i*17);g.lineTo(w-14,22+i*17);g.lineTo(w-14,30+i*17)}g.stroke()})}));lt.rotation.x=-PI/2;lt.position.y=.462;ldr.add(lt);
+ rod([-.12,.35,0],[-.12,0,0],.025,MT.steel,ldr);rod([.12,.35,0],[.12,0,0],.025,MT.steel,ldr);
+ resModel(scene,[2.0,.3,1.0]).setBands(10000);
+ const led=ledModel(scene,[3.3,0,2.3],0xff2a2a,1.1);
+ arduino(scene,[-3.6,.05,2.6],.25);
+ wire([[-3.2,.15,2.2],[-1.8,1.4,1.7],[.65,.1,1.0]],'#dc2626');wire([[-2.9,.15,2.2],[-1.2,1.6,2.3],[1.15,.1,1.3]],'#eab308');
+ wire([[-2.6,.15,2.2],[0,1.2,3.0],[2.4,.1,.8]],'#1f2937');wire([[-3.0,.15,3.0],[0,1.5,3.5],[3.3,.1,2.55]],'#3b82f6');
+ const lp=[-4.4,0,-1.6];
+ CY(.9,.16,MT.black,[lp[0],.08,lp[2]]);rod([lp[0],.1,lp[2]],[-4.0,3.8,-1.3],.07,MT.alu);rod([-4.0,3.8,-1.3],[-1.0,5.2,.4],.07,MT.alu);
+ SP(.14,MT.steel,[-4.0,3.8,-1.3]);SP(.14,MT.steel,[-1.0,5.2,.4]);
+ const shade=add(new THREE.ConeGeometry(1.0,1.2,32,1,true),new THREE.MeshStandardMaterial({color:0x16a34a,metalness:.6,roughness:.35,side:THREE.DoubleSide}),[-1.0,4.7,.4]);
+ const bulbM=EM(0xfff2b0,2),bulb=SP(.3,bulbM,[-1.0,4.35,.4]);
+ const spot=new THREE.SpotLight(0xfff2cf,0,28,.75,.6,1.6);spot.position.set(-1.0,4.3,.4);spot.target.position.set(1.8,0,1.8);spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);scene.add(spot,spot.target);
+ const coneM=new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide});
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(2.4,4.3,32,1,true),coneM);cone.position.set(-1.0,2.15,.4);cone.rotation.x=PI;scene.add(cone);cone.rotation.x=0;cone.position.set(-.1,2.15,1.0);
+ cone.geometry.translate(0,0,0);cone.rotation.set(.0,0,0);
+ let last=-1;
+ return{update(){
+  const L=vals.light/100;
+  if(L!==last){last=L;key.intensity=.05+2.3*L;hemi.intensity=.04+.46*L;setEnv(.04+.76*L);bulbM.emissiveIntensity=.2+L*2.2;spot.intensity=L*170;coneM.opacity=L*.1;
+   const c=new THREE.Color().setRGB(.02+.09*L,.03+.13*L,.05+.2*L);scene.background.copy(c);scene.fog.color.copy(c)}
+  const Rl=200000*Math.pow(1-L,3)+1000,val=Math.round(1023*10000/(10000+Rl)),b=1-val/1023;led.set(b*2.6);
+  S.out('LDR resistance '+(Rl/1000).toFixed(1)+' kΩ<br>analogRead(A0) = '+val+'<br>LED PWM = '+Math.round(b*255)+'/255')}}}});
+
+/* ---- 7 TRAFFIC LIGHT ---- */
+P.push({name:'Traffic Light',level:'Beginner',group:'beginner',
+desc:'A real traffic-light controller with a pedestrian button. Green → yellow → red → green, using <b>millis()</b> instead of delay(), so the Arduino can still read the button. Press the pedestrian button: after the minimum green time, cars stop and the pedestrian crosses. The three LEDs on the breadboard copy the big light.',
+parts:['Arduino Uno','Red, yellow and green LEDs','3× 220Ω resistors','Push button','Breadboard + jumper wires'],
+steps:['Place the three LEDs in a row on the breadboard. Long leg (anode) toward the resistor side.','Connect each Arduino pin through its own 220Ω resistor to an LED anode. Never share one resistor between LEDs.','Join the three LED cathodes (short legs) to the GND rail, then run the rail to an Arduino GND pin.','Wire the button between D2 and GND.','Optional: add a green and a red LED on D11 and D12 for the pedestrian signal.'],
+wires:[['D8','220Ω → RED LED','Resistor leg 1',cR],['D9','220Ω → YELLOW LED','Resistor leg 1',cY],['D10','220Ω → GREEN LED','Resistor leg 1',cG],['GND','3 LEDs','Cathodes (short legs)',cK],['D2','Push button','Leg 1',cB],['GND','Push button','Leg 2',cK]],
+how:[['enum State { S_GREEN, S_YELLOW, S_RED };','Gives each phase of the light a name. The program is a small state machine: it is always in exactly one state.'],['millis() − stateStart','How long we have been in the current state. Unlike delay(), the program keeps running while it waits.'],['void setState(State s)','One place that changes state, resets the timer and sets the LEDs, so you never forget a step.'],['if (digitalRead(BTN) == LOW) pedWaiting = true;','Remembers a button press. It is checked every loop, so no press is missed.'],['elapsed >= GREEN_MAX || (pedWaiting && elapsed >= GREEN_MIN)','Green ends after the maximum time, or early (but not before the minimum) when a pedestrian is waiting.'],['switch (state) { ... }','Decides what to do in each state, and when to move on to the next.']],
+tips:['Change GREEN_MAX and RED_TIME to see how the whole cycle changes. The slider does the same in the simulator.','Why millis()? With delay(5000) the button would be ignored for 5 seconds.','Add the pedestrian LEDs: green on only while the car light is red.'],
+controls:[{id:'gmax',label:'Max green (s)',min:4,max:14,val:8,step:1}],
+code:`// Traffic light with a pedestrian button (non-blocking)
+const int RED = 8, YEL = 9, GRN = 10;
+const int BTN = 2;                         // button to GND
+
+const unsigned long GREEN_MAX  = 8000;     // ms
+const unsigned long GREEN_MIN  = 3000;     // ms before button works
+const unsigned long YELLOW_T   = 2000;
+const unsigned long RED_T      = 5500;
+
+enum State { S_GREEN, S_YELLOW, S_RED };
+State state = S_GREEN;
+unsigned long stateStart = 0;
+bool pedWaiting = false;
+
+void show(bool r, bool y, bool g) {
+  digitalWrite(RED, r);
+  digitalWrite(YEL, y);
+  digitalWrite(GRN, g);
+}
+
+void setState(State s) {
+  state = s;
+  stateStart = millis();
+  if (s == S_GREEN)  { show(0, 0, 1); pedWaiting = false; }
+  if (s == S_YELLOW) { show(0, 1, 0); }
+  if (s == S_RED)    { show(1, 0, 0); }
+}
+
+void setup() {
+  pinMode(RED, OUTPUT);
+  pinMode(YEL, OUTPUT);
+  pinMode(GRN, OUTPUT);
+  pinMode(BTN, INPUT_PULLUP);
+  setState(S_GREEN);
+}
+
+void loop() {
+  if (digitalRead(BTN) == LOW) pedWaiting = true;  // remember press
+  unsigned long elapsed = millis() - stateStart;
+
+  switch (state) {
+    case S_GREEN:
+      if (elapsed >= GREEN_MAX ||
+         (pedWaiting && elapsed >= GREEN_MIN)) setState(S_YELLOW);
+      break;
+    case S_YELLOW:
+      if (elapsed >= YELLOW_T) setState(S_RED);
+      break;
+    case S_RED:
+      if (elapsed >= RED_T) setState(S_GREEN);
+      break;
+  }
+}`,
+build(S){
+ S.cam([-8,6.8,12],[0,1.2,.8]);
+ const rd=cvs(2200,220,(g,w,h)=>{g.fillStyle='#2b2e34';g.fillRect(0,0,w,h);for(let i=0;i<30000;i++){g.fillStyle='rgba(255,255,255,'+Math.random()*.05+')';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  g.fillStyle='#e8e8e0';for(let x=0;x<w;x+=140)g.fillRect(x,h/2-3,70,6);g.fillRect(0,4,w,4);g.fillRect(0,h-8,w,4);
+  for(let i=0;i<5;i++)g.fillRect((-1.2+i*.6+22)*50,12,15,h-24);g.fillRect((-2.6+22)*50,h/2,9,h/2-8)});
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(44,4.4),new THREE.MeshStandardMaterial({map:rd,roughness:.9}));road.rotation.x=-PI/2;road.position.y=.02;road.receiveShadow=true;scene.add(road);
+ for(const z of [-4.2,4.2])RB(44,.3,4,M(0x9aa0a8,{roughness:.9}),[0,.15,z],scene,.03);
+ const lamp=(pos,col,rot,hp)=>{const m=MP(col,{roughness:.2,emissive:col,emissiveIntensity:.05});CY(.19,.06,m,pos,scene,rot);return{m,h:glow(col,scene,hp,1.7)}};
+ const pole=[-3.4,.3,-2.9];CY(.1,4.6,MT.steel,[pole[0],2.6,pole[2]],scene,null,16);RB(.55,1.7,.5,MT.black,[pole[0],4.1,pole[2]],scene,.1);
+ const tl={R:lamp([pole[0]-.28,4.55,pole[2]],0xff2a2a,[0,0,PI/2],[pole[0]-.45,4.55,pole[2]]),Y:lamp([pole[0]-.28,4.1,pole[2]],0xffc300,[0,0,PI/2],[pole[0]-.45,4.1,pole[2]]),G:lamp([pole[0]-.28,3.65,pole[2]],0x22dd55,[0,0,PI/2],[pole[0]-.45,3.65,pole[2]])};
+ for(const y of [4.55,4.1,3.65])RB(.3,.04,.44,MT.black,[pole[0]-.3,y+.23,pole[2]],scene,.01);
+ CY(.08,2.4,MT.steel,[-1.6,1.5,-2.8],scene,null,16);RB(.5,.85,.3,MT.black,[-1.6,2.9,-2.8],scene,.08);
+ const pl={R:lamp([-1.6,3.12,-2.62],0xff2a2a,[PI/2,0,0],[-1.6,3.12,-2.5]),G:lamp([-1.6,2.68,-2.62],0x22dd55,[PI/2,0,0],[-1.6,2.68,-2.5])};
+ RB(.28,.4,.2,MT.yellow,[-1.6,1.5,-2.65],scene,.04);CY(.07,.05,M(0xdc2626),[-1.6,1.5,-2.53],scene,[PI/2,0,0],16);
+ const car=carModel(0xdc2626);car.g.scale.setScalar(.8);
+ const ped=new THREE.Group();scene.add(ped);
+ const cloth=MP(0x2563eb,{roughness:.6,clearcoat:0}),skin=M(0xe0ac8c);
+ add(new THREE.CapsuleGeometry(.22,.55,8,16),cloth,[0,1.15,0],ped);SP(.2,skin,[0,1.82,0],ped);
+ const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.11,.78,0);ped.add(p);add(new THREE.CapsuleGeometry(.09,.5,6,12),M(0x1f2937),[0,-.32,0],p);return p});
+ breadboard(scene,[3.5,.58,4.2],12);
+ const L=[ledModel(scene,[2.5,.6,4.2],0xff2a2a,1),ledModel(scene,[3.5,.6,4.2],0xffc300,1),ledModel(scene,[4.5,.6,4.2],0x22dd55,1)];
+ [['RED',2.5],['YEL',3.5],['GRN',4.5]].forEach(([t,x])=>LBL(t,.7,.25,[x,.64,4.8],scene));
+ arduino(scene,[7.0,.35,4.2],.5);
+ let state='G',tS=0,pedReq=false,pedWalk=false,cv=3,tt=0;const pz={z:-2.9,dir:1};
+ const lt=(o,on)=>{o.m.emissiveIntensity=on?3:.05;o.h.material.opacity=on?.9:0};
+ return{actions:{'🚶 Pedestrian button':()=>{pedReq=true}},update(dt){
+  tS+=dt;tt+=dt;const gmax=vals.gmax;
+  if(state==='G'&&(tS>=gmax||(pedReq&&tS>=3))){state='Y';tS=0}
+  else if(state==='Y'&&tS>=2){state='R';tS=0;if(pedReq){pedWalk=true;pedReq=false}}
+  else if(state==='R'&&tS>=5.5){state='G';tS=0;pedReq=false}
+  lt(tl.R,state==='R');lt(tl.Y,state==='Y');lt(tl.G,state==='G');lt(pl.R,!(pedWalk&&state==='R'));lt(pl.G,pedWalk&&state==='R');
+  L[0].set(state==='R'?1.8:0);L[1].set(state==='Y'?1.8:0);L[2].set(state==='G'?1.8:0);
+  const gap=-2.5-(car.g.position.x+1.7);let target=3.2;
+  if((state==='R'||(state==='Y'&&gap>2.2))&&gap>-.1)target=clamp(gap*1.6,0,3.2);
+  cv+=clamp(target-cv,-6*dt,2.5*dt);car.g.position.set(car.g.position.x+cv*dt,.02,1.1);if(car.g.position.x>16)car.g.position.x=-18;
+  car.wh.forEach(w=>w.rotation.x+=cv*dt/.336);
+  if(pedWalk){pz.z+=pz.dir*1.6*dt;if(Math.abs(pz.z)>=2.9){pz.z=Math.sign(pz.z)*2.9;pedWalk=false;pz.dir*=-1}}
+  ped.position.set(0,Math.abs(pz.z)<2.2?.02:.3,pz.z);ped.rotation.y=pz.dir>0?0:PI;legs.forEach((p,i)=>p.rotation.x=pedWalk?Math.sin(tt*8+i*PI)*.55:0);
+  S.out('Light: '+({G:'GREEN',Y:'YELLOW',R:'RED'})[state]+' ('+tS.toFixed(1)+' s)<br>Pedestrian waiting: '+(pedReq?'YES':'no')+'<br>Car speed: '+cv.toFixed(1))}}}});
+
+/* ---- 8 SMART DUSTBIN ---- */
+P.push({name:'Smart Dustbin',level:'Beginner',group:'beginner',
+desc:'A touch-free bin. An ultrasonic sensor watches the front. When your hand comes closer than the threshold, a servo lifts the lid, then closes it again 2.5 seconds after the hand leaves. Move the "Hand distance" slider; the cyan rings are the ultrasonic pulses.',
+parts:['Arduino Uno / Nano','HC-SR04 ultrasonic sensor','SG90 servo','5V supply (USB or power bank)','Small bin and cardboard for the lid','Jumper wires, hot glue or double-sided tape'],
+steps:['Glue the servo at the lid hinge so its horn can lift the lid. Fix the horn with the lid closed and the servo at 0°.','Mount the HC-SR04 on the front of the bin, facing forward, clear of the lid.','Wire the servo (D6) and the sensor (D9, D10) as shown. Use the 5V pin for both. An SG90 is fine from USB.','Upload the sketch and wave your hand 10-15 cm in front of the sensor.','If the lid stalls, change lid.write(100) to a smaller angle, or a larger one if it does not open enough.'],
+wires:[['D9','HC-SR04 sensor','TRIG',cG],['D10','HC-SR04 sensor','ECHO',cG],['5V','HC-SR04 sensor','VCC',cR],['GND','HC-SR04 sensor','GND',cK],['D6','Servo','Signal (orange)',cO],['5V','Servo','Red wire',cR],['GND','Servo','Brown wire',cK]],
+how:[['readCm()','Sends a 10 µs pulse on TRIG, times the echo, and converts it to centimetres. A timeout returns 400 (far away).'],['if (d < OPEN_CM)','A hand is close. Record when we last saw it and open the lid if it is not open already.'],['lastSeen = millis();','Every time the hand is seen the timer restarts, so the lid stays open while you keep your hand there.'],['millis() − lastSeen > STAY_OPEN','Closes the lid only after 2.5 s with no hand. millis() is used so the Arduino never freezes.'],['lid.write(100) / lid.write(0)','Angles for open and closed. Tune these for your hinge.'],['delay(60);','The HC-SR04 needs about 60 ms between pings so echoes do not overlap.']],
+tips:['Use a threshold of 15-25 cm, because a bigger one opens the lid when people just walk past.','Add an LED that lights while the lid is open (D13).','Add a second sensor on the inside so the bin tells you when it is full.'],
+controls:[{id:'cm',label:'Hand distance (cm)',min:3,max:80,val:60},{id:'thr',label:'Open below (cm)',min:10,max:40,val:20}],
+code:`#include <Servo.h>
+
+const int TRIG = 9, ECHO = 10;      // HC-SR04
+const int SERVO_PIN = 6;
+const int OPEN_CM = 20;             // open when closer than this
+const unsigned long STAY_OPEN = 2500;  // ms
+
+Servo lid;
+bool isOpen = false;
+unsigned long lastSeen = 0;
+
+long readCm() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 25000);   // timeout 25 ms
+  if (t == 0) return 400;                // nothing detected
+  return t * 0.034 / 2;
+}
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(0);                       // lid closed
+}
+
+void loop() {
+  long d = readCm();
+
+  if (d < OPEN_CM) {                  // hand detected
+    lastSeen = millis();
+    if (!isOpen) { lid.write(100); isOpen = true; }
+  }
+
+  // close again after STAY_OPEN ms without a hand
+  if (isOpen && millis() - lastSeen > STAY_OPEN) {
+    lid.write(0);
+    isOpen = false;
+  }
+  delay(60);                          // let echoes die out
+}`,
+build(S){
+ S.cam([5,4.5,9],[0,1.9,0]);const H=3.3,hz=-1.58;
+ const prof=[[0,0],[1.1,0],[1.22,.12],[1.55,3.2],[1.58,3.3],[1.5,3.3],[1.18,.25],[0,.25]].map(([x,y])=>new THREE.Vector2(x,y));
+ add(new THREE.LatheGeometry(prof,64),new THREE.MeshPhysicalMaterial({color:0xb8c0cc,metalness:1,roughness:.3,side:THREE.DoubleSide,envMapIntensity:1}));
+ TR(1.54,.05,MT.alu,[0,3.3,0],scene,[PI/2,0,0]);
+ const lid=new THREE.Group();lid.position.set(0,H,hz);scene.add(lid);
+ CY(1.66,.14,MT.black,[0,.07,-hz],lid,null,64);add(new THREE.SphereGeometry(1.5,48,16,0,PI*2,0,PI/8),MT.black,[0,.1,-hz],lid);RB(.5,.12,.3,MT.alu,[0,.2,3.0],lid,.04);
+ TR(.2,.05,MT.alu,[0,0,0],lid);
+ servo(scene,[2.1,H-.28,hz],[0,0,PI/2]);
+ RB(1.1,.9,.2,MT.black,[0,2.5,1.5],scene,.05);hcsr04(scene,[0,2.5,1.62]);
+ arduino(scene,[4.8,.05,1.2],-.5);
+ wire([[.1,2.15,1.7],[.4,1.0,2.4],[3.2,.12,2.2],[4.3,.12,1.5]],'#22c55e');wire([[-.1,2.15,1.7],[-.2,1.0,2.6],[3.2,.12,2.5],[4.4,.12,1.2]],'#3b82f6');
+ wire([[2.1,3.0,hz-.2],[2.6,1.0,-.5],[3.8,.12,.4],[4.5,.12,.8]],'#f59e0b');
+ const hand=new THREE.Group();scene.add(hand);const skin=M(0xe0ac8c,{roughness:.6});
+ RB(.9,.9,.18,skin,[0,0,0],hand,.08);for(let i=0;i<4;i++)RB(.16,.7,.15,skin,[-.33+i*.22,.75,0],hand,.07);RB(.18,.5,.15,skin,[.62,.3,0],hand,.07,[0,0,-.7]);
+ const rings=[0,1,2].map(()=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.5,.02,8,40),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));r.position.set(0,2.5,1.9);scene.add(r);return r});
+ let ang=0,hold=0;
+ return{update(dt,t){
+  const cm=vals.cm,sz=1.9,hz2=sz+.1+cm*.07;hand.position.set(0,2.3,hz2+.1);hand.rotation.z=Math.sin(t*3)*.08;
+  rings.forEach((r,i)=>{const ph=(t*1.2+i/3)%1;r.position.z=sz+ph*(hz2-sz);r.scale.setScalar(.6+ph*1.4);r.material.opacity=(1-ph)*.7});
+  const near=cm<vals.thr;if(near)hold=2.5;else hold=Math.max(0,hold-dt);const open=hold>0;
+  ang+=clamp((open?100:0)-ang,-180*dt,180*dt);lid.rotation.x=-rad(ang);
+  S.out('Hand distance: '+cm+' cm (opens below '+vals.thr+')<br>Lid: '+(open?'OPEN':'closed')+' • servo '+Math.round(ang)+'°<br>'+(open&&!near?'Closing in '+hold.toFixed(1)+' s':near?'Hand detected':'Waiting…'))}}}});
+
+/* ---- 9 PARKING SENSOR ---- */
+P.push({name:'Parking Sensor',level:'Beginner',group:'beginner',
+desc:'A reversing-aid like in a real car. An ultrasonic sensor on the rear bumper measures the gap to the wall. Closer means faster beeps and more LEDs: green (safe), yellow (careful), red (close) and a solid tone when you must STOP. Slide the distance and listen (sound button).',
+parts:['Arduino Uno / Nano','HC-SR04 ultrasonic sensor','Buzzer (active or passive)','3 LEDs (green, yellow, red) + 3× 220Ω resistors','Breadboard + jumper wires'],
+steps:['Mount the HC-SR04 on the back of your model car or box, facing backwards, level with the floor.','Put the three LEDs on the breadboard in a row (green, yellow, red) with a 220Ω resistor each.','Join all LED cathodes to GND.','Connect the buzzer + to D8 and − to GND. A passive buzzer lets you change the pitch.','Upload, then move a flat object toward the sensor and watch the LEDs.'],
+wires:[['D9','HC-SR04 sensor','TRIG',cG],['D10','HC-SR04 sensor','ECHO',cG],['5V','HC-SR04 sensor','VCC',cR],['GND','HC-SR04 sensor','GND',cK],['D5','220Ω → GREEN LED','Resistor leg 1',cG],['D6','220Ω → YELLOW LED','Resistor leg 1',cY],['D7','220Ω → RED LED','Resistor leg 1',cR],['GND','3 LEDs','Cathodes (short legs)',cK],['D8','Buzzer','+ (positive)',cO],['GND','Buzzer','− (negative)',cK]],
+how:[['readCm()','The same ultrasonic routine as the other projects: trigger pulse, time the echo, convert to cm.'],['if (d > 60) ... else if (d > 30) ...','The distance is split into zones. Each zone sets a different LED pattern and beep speed.'],['tone(BUZZER, 2000, 80);','Plays a 2 kHz beep for 80 ms without blocking. tone() returns immediately.'],['delay(400)','This delay is the gap between beeps: 400 ms when careful, 120 ms when close. Shorter gap = urgent.'],['tone(BUZZER, 2500);','With no duration the tone plays continuously, the "STOP" signal under 10 cm.'],['setLeds(1, 1, 0)','A small helper so one line turns all three LEDs on or off.']],
+tips:['The distance zones in the code (60 / 30 / 10 cm) are the same ones the simulator uses.','Replace the if-chain with map() to make the beep gap change smoothly with distance.','Use 5V only. The HC-SR04 is not designed for 3.3V boards.'],
+controls:[{id:'cm',label:'Distance to wall (cm)',min:5,max:150,val:110}],
+code:`const int TRIG = 9, ECHO = 10;
+const int LED_G = 5, LED_Y = 6, LED_R = 7;
+const int BUZZER = 8;
+
+long readCm() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 25000);
+  if (t == 0) return 400;
+  return t * 0.034 / 2;
+}
+
+void setLeds(bool g, bool y, bool r) {
+  digitalWrite(LED_G, g);
+  digitalWrite(LED_Y, y);
+  digitalWrite(LED_R, r);
+}
+
+void setup() {
+  pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT);
+  pinMode(LED_G, OUTPUT); pinMode(LED_Y, OUTPUT);
+  pinMode(LED_R, OUTPUT); pinMode(BUZZER, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  long d = readCm();
+  Serial.println(d);
+
+  if (d > 60) {              // far: green only, silent
+    setLeds(1, 0, 0);
+    noTone(BUZZER);
+    delay(100);
+  } else if (d > 30) {       // careful: slow beeps
+    setLeds(1, 1, 0);
+    tone(BUZZER, 2000, 80);
+    delay(400);
+  } else if (d > 10) {       // close: fast beeps
+    setLeds(1, 1, 1);
+    tone(BUZZER, 2000, 60);
+    delay(120);
+  } else {                   // STOP: solid tone
+    setLeds(1, 1, 1);
+    tone(BUZZER, 2500);
+    delay(100);
+  }
+}`,
+build(S){
+ S.cam([-1,8,13],[-3.5,.5,.5]);const wallX=-8;
+ const asph=cvs(1536,640,(g,w,h)=>{g.fillStyle='#2d3036';g.fillRect(0,0,w,h);for(let i=0;i<40000;i++){g.fillStyle='rgba(255,255,255,'+Math.random()*.05+')';g.fillRect(Math.random()*w,Math.random()*h,2,2)}g.fillStyle='#e8e8e0';g.fillRect(0,h*.2,w,8);g.fillRect(0,h*.8,w,8)});
+ RB(24,.1,10,M(0x1e2126),[-1,.05,0],scene,.03);
+ const pl=new THREE.Mesh(new THREE.PlaneGeometry(24,10),new THREE.MeshStandardMaterial({map:asph,roughness:.9}));pl.rotation.x=-PI/2;pl.position.set(-1,.102,0);pl.receiveShadow=true;scene.add(pl);
+ RB(.6,2.6,9,M(0xb8b4aa,{roughness:.9}),[wallX-.3,1.4,0],scene,.04);LBL('STOP',3,1,[wallX+.02,1.6,0],scene,'#ff4d4d',[0,PI/2,0]);
+ const car=carModel(0x1d4ed8);hcsr04(car.g,[-2.22,.62,0],-PI/2,.8);
+ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(1,0,0)]);const ray=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x22d3ee}));ray.frustumCulled=false;scene.add(ray);
+ breadboard(scene,[-3.5,.3,5.6],14);
+ const L=[ledModel(scene,[-4.6,.32,5.6],0x22dd55,1),ledModel(scene,[-3.9,.32,5.6],0xffc300,1),ledModel(scene,[-3.2,.32,5.6],0xff2a2a,1)];
+ CY(.45,.5,MT.black,[-2.1,.57,5.6]);CY(.07,.02,MT.steel,[-2.1,.83,5.6]);LBL('+',.3,.3,[-2.1,.85,5.3],scene);const bz=glow(0xffd23a,scene,[-2.1,1.1,5.6],2.4);
+ arduino(scene,[.9,.05,5.6],.4);
+ let AC=null,sound=true,nextB=0,flash=0;
+ addEventListener('pointerdown',()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}},{once:true});
+ const beep=(f,ms)=>{if(!AC||!sound)return;const o=AC.createOscillator(),gn=AC.createGain();o.frequency.value=f;o.type='square';gn.gain.value=.04;o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+ms/1000)};
+ car.g.position.set(wallX+110/50+2.2,0,0);let tgtx=0;
+ return{actions:{'🔊 Sound on / off':()=>sound=!sound},update(dt){
+  const cm=vals.cm,tx=wallX+cm/50+2.2,px=car.g.position.x;car.g.position.x+=(tx-px)*(1-Math.exp(-dt*8));
+  const dx=car.g.position.x-px;car.wh.forEach(w=>w.rotation.x+=dx/.42);
+  const sx=car.g.position.x-2.3;const pa=g.attributes.position;pa.setXYZ(0,sx,.65,0);pa.setXYZ(1,wallX,.65,0);pa.needsUpdate=true;
+  const lvl=cm>60?1:cm>30?2:cm>10?3:4;L[0].set(2);L[1].set(lvl>=2?2:0);L[2].set(lvl>=3?2.2:0);
+  nextB-=dt;if(lvl>=2&&nextB<=0){beep(lvl==4?2500:2000,lvl==2?80:lvl==3?60:100);nextB=[0,0,.4,.12,.1][lvl];flash=1}if(lvl<2)nextB=0;
+  flash=Math.max(0,flash-dt*6);bz.material.opacity=flash*.8;
+  S.out('Distance to wall: '+cm+' cm<br>Zone: '+['','FAR (safe)','CAREFUL','CLOSE','STOP!'][lvl]+'<br>Beep gap: '+(lvl<2?'silent':lvl==2?'400 ms':lvl==3?'120 ms':'continuous'))}}}});
+
+/* ---- 10 TEMPERATURE FAN ---- */
+P.push({name:'Temperature Fan',level:'Beginner',group:'beginner',
+desc:'A fan that speeds up as it gets hot, like a PC cooler. A TMP36 sensor reads the temperature, the Arduino turns it into a PWM value, and a transistor switches the fan. Turn the heater up and watch the fan spin faster and pull the temperature back down: that is a feedback loop.',
+parts:['Arduino Uno / Nano','TMP36 temperature sensor','5V DC fan (or small 5V motor)','2N2222 or BC547 NPN transistor','1kΩ resistor','1N4007 diode','Breadboard + jumper wires'],
+steps:['Hold the TMP36 with the flat side facing you: left pin 5V, middle pin Vout (to A0), right pin GND.','Transistor: D9 → 1kΩ → base. Emitter → GND. Collector → fan black wire (check YOUR datasheet, because pinouts differ).','Fan red wire → 5V.','Put the 1N4007 across the fan with the striped end to 5V. It absorbs the voltage spike when the motor switches off.','Warm the sensor with your finger and watch the fan speed up. Open the Serial Monitor to see the numbers.'],
+wires:[['5V','TMP36 sensor','Pin 1 (left, flat side to you)',cR],['A0','TMP36 sensor','Pin 2 (middle) = Vout',cY],['GND','TMP36 sensor','Pin 3 (right)',cK],['D9','1kΩ resistor','Leg 1 → transistor base',cB],['GND','2N2222 transistor','Emitter',cK],['5V','Fan','Red wire (+)',cR],['2N2222 C','Fan','Black wire (−)',cO],['2N2222 C','1N4007 diode','Anode (no stripe)',cO],['5V','1N4007 diode','Cathode (stripe)',cR]],
+how:[['(volts − 0.5) * 100.0','The TMP36 outputs 500 mV at 0°C and adds 10 mV for every degree. Subtract the offset, multiply by 100, and you have °C.'],['for (int i = 0; i < 10; i++) sum += analogRead(SENSOR);','Averages 10 readings. A single analogRead is noisy, and the fan would twitch without this.'],['pwm = 80 + f * 175;','f runs from 0 to 1 between 25°C and 40°C. This maps it to PWM 80-255. Below about 80 most fans will not start spinning.'],['analogWrite(FAN, pwm);','The Arduino pin only gives about 20 mA, so it switches a transistor, and the transistor switches the fan current. PWM chops that current to set the speed.'],['1N4007 across the fan','A spinning motor is a coil. When it is switched off it produces a voltage spike. The diode gives that spike a safe path.']],
+tips:['The simulator is a closed loop: the fan cools the sensor, which slows the fan, until the temperature settles. Heat of 45°C settles near 38°C.','Change T_MIN and T_MAX to make the fan start earlier or later.','Add an LED on D13 that lights when the temperature is above T_MAX as a warning.'],
+controls:[{id:'heat',label:'Heat source °C',min:15,max:60,val:22}],graph:true,
+code:`const int SENSOR = A0;     // TMP36 output
+const int FAN    = 9;      // PWM -> 1k -> transistor base
+
+const float T_MIN = 25.0;  // fan starts above this
+const float T_MAX = 40.0;  // full speed at this temperature
+
+float readTempC() {
+  long sum = 0;
+  for (int i = 0; i < 10; i++) {   // average 10 readings
+    sum += analogRead(SENSOR);
+    delay(2);
+  }
+  float volts = (sum / 10.0) * 5.0 / 1023.0;
+  return (volts - 0.5) * 100.0;    // TMP36: 10 mV per degree
+}
+
+void setup() {
+  pinMode(FAN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  float t = readTempC();
+  int pwm = 0;
+
+  if (t > T_MIN) {
+    float f = (t - T_MIN) / (T_MAX - T_MIN);   // 0.0 ... 1.0
+    pwm = 80 + f * 175;                        // 80 = minimum to spin
+    pwm = constrain(pwm, 80, 255);
+  }
+  analogWrite(FAN, pwm);
+
+  Serial.print(t);
+  Serial.print(" C   PWM ");
+  Serial.println(pwm);
+  delay(200);
+}`,
+build(S){
+ S.cam([0,5,12.5],[0,2.2,0]);const g=S.g;
+ RB(3.8,.25,2.2,MT.black,[0,.125,0],scene,.06);for(const x of [-1.5,1.5])RB(.3,.55,.8,MP(0x16181d),[x,.5,0],scene,.06);
+ const fan=new THREE.Group();fan.position.set(0,2.35,0);scene.add(fan);const fm=MP(0x16181d,{roughness:.5});
+ for(const [x,y] of [[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])RB(.8,.8,.9,fm,[x,y,0],fan,.2);
+ RB(1.8,.35,.9,fm,[0,1.45,0],fan,.05);RB(1.8,.35,.9,fm,[0,-1.45,0],fan,.05);RB(.35,1.8,.9,fm,[1.45,0,0],fan,.05);RB(.35,1.8,.9,fm,[-1.45,0,0],fan,.05);
+ TR(1.3,.07,fm,[0,0,.4],fan);
+ const rotor=new THREE.Group();rotor.position.z=.05;fan.add(rotor);CY(.5,.6,MT.black,[0,0,0],rotor,[PI/2,0,0]);
+ for(let i=0;i<7;i++){const pv=new THREE.Group();pv.rotation.z=i*2*PI/7;rotor.add(pv);RB(.85,.05,.5,MP(0x2f3a4a,{roughness:.4}),[.9,0,0],pv,.08,[.5,0,0])}
+ const hx=-5,hm=EM(0xff6a00,0);RB(1.8,.4,1.8,MT.black,[hx,.2,0],scene,.1);CY(.6,.12,hm,[hx,.46,0]);const hg=glow(0xff7a1a,scene,[hx,1.0,0],4.5);LBL('HEATER',1.4,.3,[hx,.41,.72],scene);
+ breadboard(scene,[0,0,5],16);to92(scene,[-1.4,0,4.5],PI);to92(scene,[.2,0,4.5],PI);
+ LBL('TMP36',.9,.25,[-1.4,.02,5.3],scene);LBL('2N2222',.9,.25,[.2,.02,5.3],scene);resModel(scene,[1.6,.3,4.4]);
+ CY(.09,.5,MT.black,[2.6,.2,4.6],scene,[0,0,PI/2],16);CY(.095,.08,MT.alu,[2.78,.2,4.6],scene,[0,0,PI/2],16);
+ arduino(scene,[-5,.05,4.2],.3);
+ wire([[-4.6,.15,3.9],[-3,1.2,4.2],[-1.5,.1,4.6]],'#dc2626');wire([[-4.3,.15,3.9],[-2.8,1.4,4.4],[-1.4,.1,4.6]],'#eab308');wire([[-4.0,.15,3.9],[-2.5,1.6,4.6],[-1.3,.1,4.6]],'#1f2937');wire([[-4.5,.15,4.6],[-2,1.0,5.2],[1.0,.1,4.4]],'#3b82f6');
+ wire([[1.5,.75,.2],[1.8,.1,2.5],[.3,.1,4.3]],'#1f2937');wire([[1.3,.75,.3],[2.4,.1,2.5],[2.5,.1,4.2]],'#dc2626');
+ let T=22,hist=[],hp=[],acc=0;
+ return{update(dt){
+  const heat=vals.heat,f=(T-25)/15,pwm=T<25?0:clamp(Math.round(80+f*175),80,255);
+  T+=((heat-8*pwm/255)-T)*dt/4;rotor.rotation.z-=pwm/255*26*dt;
+  acc+=dt;if(acc>.1){acc=0;hist.push((T-15)/45);hp.push(pwm/255);if(hist.length>200){hist.shift();hp.shift()}}
+  hm.emissiveIntensity=clamp((heat-15)/45,0,1)*3;hg.material.opacity=clamp((heat-20)/40,0,1)*.8;
+  plot(g,340,130,[{d:hist,c:'#f59e0b',n:200},{d:hp,c:'#38bdf8',n:200}],0,1,'orange = sensor °C, blue = fan PWM (last 20 s)',[[(25-15)/45,'#475569'],[(40-15)/45,'#475569']]);
+  S.out('Sensor: '+T.toFixed(1)+' °C<br>Fan PWM: '+pwm+'/255 ('+Math.round(pwm/2.55)+'%)<br>Fan ≈ '+Math.round(pwm/255*2200)+' RPM<br>'+(pwm?'Cooling…':'Fan off (below 25 °C)'))}}}});
+
+/* ================= dragging (Obstacle Avoider boxes) ================= */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);let dragObj=null;
+const setM=e=>{const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera)};
+renderer.domElement.addEventListener('pointerdown',e=>{if(!curS||!curS.drag.length)return;setM(e);const h=ray.intersectObjects(curS.drag,false)[0];if(h){dragObj=h.object;controls.enabled=false}});
+addEventListener('pointermove',e=>{if(!dragObj)return;setM(e);const p=new THREE.Vector3();if(ray.ray.intersectPlane(dragPlane,p)){dragObj.position.x=clamp(p.x,-7.3,7.3);dragObj.position.z=clamp(p.z,-7.3,7.3)}});
+addEventListener('pointerup',()=>{dragObj=null;controls.enabled=true});
+
+/* ================= UI ================= */
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const hl=s=>esc(s).replace(/(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\b(?:const|int|long|float|bool|void|byte|unsigned|enum|if|else|for|while|switch|case|break|return|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|Servo|State)\b)|(#include|#define)|(\b\d+(?:\.\d+)?\b)/gm,(m,c,s2,k,p,n)=>c?'<span class="c-cm">'+c+'</span>':s2?'<span class="c-st">'+s2+'</span>':(k||p)?'<span class="c-kw">'+m+'</span>':'<span class="c-nu">'+n+'</span>');
+
+function wiringSVG(w){
+ const rowH=32,top=48,H=top+w.length*rowH+30;
+ let s='<svg viewBox="0 0 620 '+H+'" width="100%" role="img"><rect x="6" y="6" width="150" height="'+(H-40)+'" rx="12" fill="#0b5f63"/><text x="81" y="30" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">ARDUINO</text>';
+ let i=0;while(i<w.length){let j=i;while(j+1<w.length&&w[j+1][1]===w[i][1])j++;s+='<rect x="262" y="'+(top+i*rowH-15)+'" width="350" height="'+((j-i+1)*rowH-4)+'" rx="8" fill="#141f30" stroke="#2b3d57"/>';i=j+1}
+ w.forEach((r,k)=>{const y=top+k*rowH;
+  s+='<text x="140" y="'+(y+4)+'" text-anchor="end" fill="#fff" font-size="12.5" font-weight="700">'+r[0]+'</text><circle cx="150" cy="'+y+'" r="4.5" fill="'+r[3]+'"/>';
+  s+='<line x1="150" y1="'+y+'" x2="262" y2="'+y+'" stroke="'+r[3]+'" stroke-width="4" stroke-linecap="round"/><circle cx="262" cy="'+y+'" r="4.5" fill="'+r[3]+'"/>';
+  s+='<text x="272" y="'+(y+4)+'" fill="#e5e7eb" font-size="12"><tspan font-weight="700">'+r[1]+'</tspan> · '+r[2]+'</text>'});
+ return s+'</svg>'}
+
+const tabs=[['guide','Guide'],['wiring','Wiring'],['code','Code'],['upload','Upload'],['basics','Basics']];
+$('#tabs').innerHTML=tabs.map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');
+const showTab=k=>{document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+k))};
+$('#tabs').onclick=e=>e.target.dataset.t&&showTab(e.target.dataset.t);
+let lastG='';
+P.forEach((p,i)=>{if(p.group!==lastG){lastG=p.group;const h=document.createElement('h4');h.textContent=p.group==='core'?'CORE PROJECTS':'BEGINNER PROJECTS';$('#side').append(h)}
+ const b=document.createElement('button');b.innerHTML=(i+1)+'. '+p.name+'<small>'+p.level+'</small>';b.onclick=()=>load(i);$('#side').append(b)});
+
+$('#p-basics').innerHTML='<h2>Beginner basics</h2><h3>Common ground</h3><p>Every power source and module must share GND with the Arduino. Most "it does not work" problems are a missing common ground.</p><h3>Never power motors from the Arduino</h3><p>Motors and servos draw hundreds of mA. Use a separate battery through a motor driver (L298N) or an external 5V supply for servos.</p><h3>Polarity</h3><ul><li>LED: long leg = + (anode). Always use a resistor.</li><li>Batteries and electrolytic capacitors: reversed polarity can destroy parts.</li></ul><h3>Sensor placement</h3><ul><li><b>IR line sensors:</b> 3-8 mm above the ground, facing down, at the front.</li><li><b>Ultrasonic:</b> at the front, level, nothing blocking it. Works from about 2 cm to 4 m.</li><li><b>Motors:</b> mount symmetrically, wheels parallel, caster for balance.</li></ul><h3>Pin tips</h3><ul><li>PWM pins on Uno/Nano: 3, 5, 6, 9, 10, 11 (needed for analogWrite).</li><li>Avoid D0/D1 while uploading (used by USB serial).</li><li>The Servo library disables analogWrite() on pins 9 and 10 on an Uno.</li><li>tone() disables PWM on pins 3 and 11.</li></ul><h3>Uploading</h3><p>Arduino IDE: choose Tools → Board and Port, then Upload. Or use the Upload tab here with an exported .hex.</p>';
+
+function load(i){
+ const p=P[i];cur=null;newScene();vals={};inputs={};
+ document.querySelectorAll('#side button').forEach((b,j)=>b.classList.toggle('on',j===i));
+ $('#graph').style.display=p.graph?'block':'none';
+ const S={drag:[],out:h=>$('#readout').innerHTML=h,g:$('#graph').getContext('2d'),
+  cam:(c,t)=>{camera.position.set(...c);controls.target.set(...t);controls.update()},
+  set:(id,v)=>{vals[id]=v;const e=inputs[id];if(e){e.value=v;e.nextElementSibling.textContent=v}}};
+ curS=S;$('#ctl').innerHTML='';
+ p.controls.forEach(c=>{vals[c.id]=c.val;const l=document.createElement('label');
+  l.innerHTML=c.label+' <input type="range" min="'+c.min+'" max="'+c.max+'" step="'+(c.step||1)+'" value="'+c.val+'"><span>'+c.val+'</span>';
+  const inp=l.querySelector('input');inputs[c.id]=inp;inp.oninput=()=>{vals[c.id]=+inp.value;inp.nextElementSibling.textContent=inp.value};$('#ctl').append(l)});
+ const built=p.build(S);
+ Object.entries(built.actions||{}).forEach(([k,f])=>{const b=document.createElement('button');b.className='btn';b.textContent=k;b.onclick=f;$('#ctl').append(b)});
+ cur=built;
+ $('#p-guide').innerHTML='<span class="badge">'+p.level+'</span><h2>'+p.name+'</h2><p>'+p.desc+'</p>'
+  +'<h3>Parts you need</h3><ul>'+p.parts.map(x=>'<li>'+x+'</li>').join('')+'</ul>'
+  +'<h3>Build &amp; placement steps</h3><ol>'+p.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'
+  +'<h3>How the code works</h3>'+p.how.map(([c,t])=>'<div class="how"><div class="code">'+hl(c)+'</div><p>'+t+'</p></div>').join('')
+  +'<h3>Try this</h3><ul>'+p.tips.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+ $('#p-wiring').innerHTML='<h2>Wiring: '+p.name+'</h2>'+wiringSVG(p.wires)+'<p style="font-size:12.5px;opacity:.8">Red = power, grey = ground, other colours = signals. Always join all grounds together. "—" means the wire does not go to the Arduino.</p>';
+ $('#p-code').innerHTML='<h2>Arduino code</h2><p style="margin:2px 0 8px;opacity:.7;font-size:12.5px">Copy it into the Arduino IDE and press Verify. Use Sketch → Export Compiled Binary to get a .hex for the Upload tab.</p><button class="btn" id="cp">Copy code</button><div class="code" id="cb"></div>';
+ $('#cb').innerHTML=hl(p.code);
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(p.code);$('#cp').textContent='Copied ✔'}catch(e){$('#cp').textContent='Select & copy manually'}setTimeout(()=>$('#cp').textContent='Copy code',1600)};
+ showTab('guide');
+}
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(cur)cur.update(dt,clock.elapsedTime);controls.update();if(scene)renderer.render(scene,camera)})();
+load(0);
+
+/* ================= Serial / Upload ================= */
+const log=m=>{const e=$('#log');e.textContent+=m+'\n';e.scrollTop=e.scrollHeight};
+const mon=t=>{const e=$('#mon');e.textContent+=t;e.scrollTop=e.scrollHeight};
+let port=null,reader=null,closing=null;
+const hex4=n=>(n||0).toString(16).padStart(4,'0');
+function guess(info){
+ const v=hex4(info.usbVendorId),p=hex4(info.usbProductId);
+ if(v==='2341'||v==='2a03'){
+  if(['0043','0001','0243'].includes(p))return['uno','Arduino Uno (official)'];
+  if(['0042','0010','0044','0242'].includes(p))return['mega','Arduino Mega 2560'];
+  if(['8036','0036'].includes(p))return['leonardo','Arduino Leonardo'];
+  return['uno','Official Arduino board (unknown model)']}
+ if(v==='1a86')return['duemilanove328','CH340 clone (Nano old bootloader likely; pick Uno if it is a Uno clone)'];
+ if(v==='0403')return['duemilanove328','FTDI-based board (Nano / Duemilanove)'];
+ return[null,'Unknown USB device ('+v+':'+p+')'];
+}
+async function openPort(){
+ await port.open({baudRate:+$('#baud').value});
+ const dec=new TextDecoderStream();closing=port.readable.pipeTo(dec.writable).catch(()=>{});
+ reader=dec.readable.getReader();
+ (async()=>{try{for(;;){const{value,done}=await reader.read();if(done)break;mon(value)}}catch(e){}})();
+}
+async function closePort(){
+ if(!port)return;
+ try{if(reader)await reader.cancel();await closing;await port.close()}catch(e){}
+ port=null;reader=null;$('#detect').textContent='Disconnected.';
+}
+$('#connect').onclick=async()=>{
+ if(!('serial' in navigator))return log('Web Serial is not supported. Use Chrome or Edge on desktop.');
+ try{
+  await closePort();port=await navigator.serial.requestPort();
+  const[b,label]=guess(port.getInfo());if(b)$('#board').value=b;
+  $('#detect').textContent='Detected: '+label+(b?' → board set automatically':' → choose the board manually');
+  await openPort();
+ }catch(e){log('Connect: '+e.message);port=null}
+};
+$('#disc').onclick=closePort;
+$('#baud').onchange=async()=>{if(port){const p=port;await closePort();port=p;try{await openPort()}catch(e){log(e.message)}}};
+$('#send').onclick=async()=>{
+ if(!port||!port.writable)return log('Connect first.');
+ const w=port.writable.getWriter();await w.write(new TextEncoder().encode($('#tx').value+'\n'));w.releaseLock();$('#tx').value='';
+};
+const loadAvr=()=>window.AvrgirlArduino?Promise.resolve():new Promise((ok,no)=>{
+ const s=document.createElement('script');s.src='https://unpkg.com/avrgirl-arduino/dist/avrgirl-arduino.global.min.js';
+ s.onload=ok;s.onerror=()=>no(new Error('could not load avrgirl-arduino (offline?)'));document.head.append(s)});
+$('#flash').onclick=async()=>{
+ const f=$('#hex').files[0];
+ if(!f)return log('Choose a compiled .hex file first.');
+ try{await loadAvr()}catch(e){return log(e.message)}
+ await closePort();
+ const buf=Buffer.from(await f.arrayBuffer());
+ const av=new AvrgirlArduino({board:$('#board').value,debug:true});
+ log('Uploading '+f.name+' … pick your board in the popup.');
+ av.flash(buf,err=>log(err?'Upload failed: '+(err.message||err):'Upload complete ✔ Click Connect to open the serial monitor.'));
+};
+</script>
+</body></html>
